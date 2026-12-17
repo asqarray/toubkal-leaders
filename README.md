@@ -75,3 +75,11 @@ docs/keyword-analysis.md
 ## Notes
 - The AI never invents prices: it only sees what's in the database. Without a DeepSeek key, the site still works: chat messages go to your inbox and the planner uses built-in rules.
 - Facts in the seeded content (altitudes, guide rules, distances) were written carefully, but please review the tours and prices to match exactly what you offer.
+
+## Tour photos
+
+`public/img/photos/` holds real photos taken from mount-toubkal.com: one main picture and a gallery for every tour, plus page-header panoramas (`hero-*.webp`). The tour-to-photo list is in `seed/photos.js`.
+
+- A new install puts them on the tours automatically.
+- `npm run photos` adds them to an existing database, but only for tours that still use an illustration or have an empty gallery. `npm run photos -- --force` overwrites every tour's main picture and gallery.
+- They are listed in Admin → Pictures and in every "Pick from library" picker.

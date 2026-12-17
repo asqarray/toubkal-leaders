@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "art": "node scripts/make-art.js"
+    "art": "node scripts/make-art.js",
+    "photos": "node scripts/apply-photos.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

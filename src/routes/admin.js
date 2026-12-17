@@ -106,11 +106,11 @@ router.post('/tours/prices', (req, res) => {
   }
   res.redirect('/admin/tours?saved=1');
 });
-router.get('/tours/new', (req, res) => res.render('admin/tour-edit', { tour: parseTour({ id: null, category: 'trek', published: 1 }), media: mediaList() }));
+router.get('/tours/new', (req, res) => res.render('admin/tour-edit', { tour: parseTour({ id: null, category: 'trek', published: 1 }), media: libraryList() }));
 router.get('/tours/:id', (req, res, next) => {
   const tour = parseTour(db.prepare('SELECT * FROM tours WHERE id = ?').get(req.params.id));
   if (!tour) return next();
-  res.render('admin/tour-edit', { tour, media: mediaList(), saved: req.query.saved });
+  res.render('admin/tour-edit', { tour, media: libraryList(), saved: req.query.saved });
 });
 router.post('/tours/save', upload.fields([{ name: 'image_file', maxCount: 1 }, { name: 'gallery_files', maxCount: 12 }]), (req, res) => {
   const b = req.body;
@@ -162,11 +162,11 @@ router.get('/posts', (req, res) => {
   const posts = db.prepare('SELECT id, slug, title, category, keyword, published, published_at, length(content) len FROM posts ORDER BY published_at DESC').all();
   res.render('admin/posts', { posts });
 });
-router.get('/posts/new', (req, res) => res.render('admin/post-edit', { post: { id: null, published: 1, category: 'Toubkal', keyword: req.query.keyword || '' }, media: mediaList() }));
+router.get('/posts/new', (req, res) => res.render('admin/post-edit', { post: { id: null, published: 1, category: 'Toubkal', keyword: req.query.keyword || '' }, media: libraryList() }));
 router.get('/posts/:id', (req, res, next) => {
   const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
   if (!post) return next();
-  res.render('admin/post-edit', { post, media: mediaList(), saved: req.query.saved });
+  res.render('admin/post-edit', { post, media: libraryList(), saved: req.query.saved });
 });
 router.post('/posts/save', upload.single('image_file'), (req, res) => {
   const b = req.body;
@@ -297,8 +297,15 @@ function registerUpload(file) {
   return url;
 }
 function mediaList() { return db.prepare('SELECT * FROM media ORDER BY id DESC LIMIT 200').all(); }
+// Uploads plus the bundled tour photos, for the "Pick from library" pickers.
+function libraryList() {
+  const dir = path.join(__dirname, '..', '..', 'public', 'img', 'photos');
+  const photos = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /\.(jpe?g|png|webp)$/.test(f)).map(f => ({ url: `/img/photos/${f}` })) : [];
+  return [...mediaList(), ...photos];
+}
 router.get('/media', (req, res) => {
-  const builtIn = fs.readdirSync(path.join(__dirname, '..', '..', 'public', 'img')).filter(f => /\.(svg|jpe?g|png|webp)$/.test(f)).map(f => `/img/${f}`);
+  const imgDir = path.join(__dirname, '..', '..', 'public', 'img'), isImg = f => /\.(svg|jpe?g|png|webp)$/.test(f);
+  const builtIn = [...(fs.existsSync(path.join(imgDir, 'photos')) ? fs.readdirSync(path.join(imgDir, 'photos')) : []).filter(isImg).map(f => `/img/photos/${f}`), ...fs.readdirSync(imgDir).filter(isImg).map(f => `/img/${f}`)];
   res.render('admin/media', { media: mediaList(), builtIn });
 });
 router.post('/media', upload.array('files', 30), (req, res) => {

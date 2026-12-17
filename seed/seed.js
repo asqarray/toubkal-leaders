@@ -52,6 +52,7 @@ function seedIfEmpty() {
       'included', 'excluded', 'image', 'max_altitude', 'start_point', 'group_size', 'season', 'featured', 'sort', 'meta_title', 'meta_description', 'keywords'];
     const ins = db.prepare(`INSERT INTO tours(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`);
     for (const t of TOURS) ins.run(...cols.map(c => Array.isArray(t[c]) ? JSON.stringify(t[c]) : (t[c] ?? null)));
+    applyPhotos(db);
   }
 
   if (!db.prepare('SELECT COUNT(*) n FROM testimonials').get().n) {
@@ -67,4 +68,22 @@ function seedIfEmpty() {
   }
 }
 
-module.exports = { seedIfEmpty };
+// Put the real mount-toubkal.com photos on the tours. Only replaces a tour's
+// picture if it is still a built-in illustration, so admin choices are kept.
+function applyPhotos(db, { force = false } = {}) {
+  const PHOTOS = require('./photos');
+  const upd = db.prepare('UPDATE tours SET image = ?, gallery = ? WHERE slug = ?');
+  let n = 0;
+  for (const [slug, p] of Object.entries(PHOTOS)) {
+    const t = db.prepare('SELECT image, gallery FROM tours WHERE slug = ?').get(slug);
+    if (!t) continue;
+    const illustrated = !t.image || t.image.startsWith('/img/scene-');
+    const noGallery = !t.gallery || t.gallery === '[]';
+    if (!force && !illustrated && !noGallery) continue;
+    upd.run(force || illustrated ? p.image : t.image, JSON.stringify(force || noGallery ? p.gallery : JSON.parse(t.gallery)), slug);
+    n++;
+  }
+  return n;
+}
+
+module.exports = { seedIfEmpty, applyPhotos };

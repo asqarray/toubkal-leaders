@@ -49,7 +49,7 @@
     <img src="<%= tour.image || '/img/scene-toubkal.svg' %>" class="preview" id="img-prev" alt="">
     <label>Upload new<input type="file" name="image_file" accept="image/*" id="img-file"></label>
     <label>…or image URL<input name="image" value="<%= tour.image || '' %>" id="img-url"></label>
-    <details><summary>Pick from library</summary><div class="pick-grid"><% media.forEach(m => { %><img src="<%= m.url %>" data-pick="<%= m.url %>" alt=""><% }) %>
+    <details><summary>Pick from library</summary><div class="pick-grid"><% media.forEach(m => { %><img src="<%= m.url %>" data-pick="<%= m.url %>" alt="" loading="lazy"><% }) %>
       <% ['scene-toubkal','scene-winter','scene-atlas-valley','scene-village','scene-mgoun','scene-lake','scene-dunes','scene-camels','scene-camp','scene-kasbah','scene-cedar'].forEach(n => { %><img src="/img/<%= n %>.svg" data-pick="/img/<%= n %>.svg" alt=""><% }) %></div></details>
   </div>
   <div class="panel"><h2>Details</h2>

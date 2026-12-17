@@ -92,6 +92,9 @@ h3 { font-size: 1.4rem; }
 .world.mountains { background: linear-gradient(180deg, #1e4632 0%, #5a3a6b 35%, #b5482c 62%, #e9a23b 80%, #f3d6a0 100%); }
 .world.desert { background: linear-gradient(180deg, #1e4632 0%, #8a4a2f 30%, #d9622f 55%, #f0a04a 75%, #f8d38c 100%); }
 .hero .layer { position: absolute; left: -4%; right: -4%; bottom: -2%; height: 104%; background-size: cover; background-position: center bottom; will-change: transform; }
+/* Real photo behind the illustrated ridges/dunes, toned into the palette. */
+.hero .layer.photo { top: -4%; height: auto; background-position: center 40%; filter: saturate(1.05) contrast(1.05); }
+.hero .layer.photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15,36,25,.6) 0%, rgba(15,36,25,.25) 55%, rgba(15,36,25,0) 80%), linear-gradient(180deg, rgba(15,36,25,.5) 0%, rgba(15,36,25,.1) 40%, rgba(181,72,44,.2) 75%, rgba(15,36,25,.45) 100%); }
 .hero .sun { position: absolute; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, #fff3c4 0 40%, #ffd27a 41% 60%, rgba(255,210,122,0) 70%); box-shadow: 0 0 120px 60px rgba(255, 200, 120, .35); left: 68%; top: 48%; animation: rise 3.5s var(--ease) both; }
 @keyframes rise { from { transform: translateY(160px); opacity: 0; } }
 .hero .stars { position: absolute; inset: 0 0 40%; background-image: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 10%, #fff, transparent), radial-gradient(1.2px 1.2px at 40% 60%, #fff, transparent), radial-gradient(1px 1px at 85% 40%, #fff, transparent), radial-gradient(1.5px 1.5px at 10% 80%, #fff, transparent); background-size: 300px 300px; opacity: .55; animation: twinkle 4s ease-in-out infinite alternate; }

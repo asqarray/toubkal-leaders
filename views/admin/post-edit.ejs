@@ -33,7 +33,7 @@
   <div class="panel"><h2>Cover picture</h2><img src="<%= post.image || '/img/scene-atlas-valley.svg' %>" class="preview" id="img-prev" alt="">
     <label>Upload<input type="file" name="image_file" accept="image/*" id="img-file"></label>
     <label>…or URL<input name="image" value="<%= post.image || '' %>" id="img-url"></label>
-    <details><summary>Pick from library</summary><div class="pick-grid"><% media.forEach(m => { %><img src="<%= m.url %>" data-pick="<%= m.url %>" alt=""><% }) %>
+    <details><summary>Pick from library</summary><div class="pick-grid"><% media.forEach(m => { %><img src="<%= m.url %>" data-pick="<%= m.url %>" alt="" loading="lazy"><% }) %>
       <% ['scene-toubkal','scene-winter','scene-atlas-valley','scene-village','scene-mgoun','scene-lake','scene-dunes','scene-camels','scene-camp','scene-kasbah','scene-cedar'].forEach(n => { %><img src="/img/<%= n %>.svg" data-pick="/img/<%= n %>.svg" alt=""><% }) %></div></details></div>
 </div></form>
 <% if (post.id) { %><div class="danger"><form method="post" action="/admin/posts/<%= post.id %>/delete" onsubmit="return confirm('Delete this post?')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">Delete post</button></form></div><% } %>

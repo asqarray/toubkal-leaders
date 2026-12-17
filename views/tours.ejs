@@ -1,6 +1,6 @@
 <%- include('partials/head') %>
 <%- include('partials/header') %>
-<section class="page-hero" style="background-image:url(<%= category === 'sahara' ? '/img/scene-camels.svg' : category === 'combo' ? '/img/scene-kasbah.svg' : '/img/scene-toubkal.svg' %>)">
+<section class="page-hero" style="background-image:url(<%= category === 'sahara' ? '/img/photos/hero-sahara.webp' : category === 'combo' ? '/img/photos/hero-combo.webp' : category === 'trek' ? '/img/photos/hero-treks.webp' : '/img/photos/toubkal-and-sahara-7-days-1.webp' %>)">
   <div class="container"><div class="crumbs"><a href="/">Home</a> / <%= meta.h1 %></div>
     <span class="eyebrow" style="color:var(--saffron-2)"><%= tours.length %> journeys</span><h1><%= meta.h1 %></h1><p class="lead"><%= meta.intro %></p></div>
 </section>
