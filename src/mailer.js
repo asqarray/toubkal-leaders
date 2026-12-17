@@ -39,12 +39,12 @@ function shell(s, inner) {
   return `<!doctype html><html><body style="margin:0;background:#f3e6cf;font-family:Georgia,'Times New Roman',serif;color:#2a1d14">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f3e6cf;padding:24px 0"><tr><td align="center">
 <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fffaf1;border-radius:14px;overflow:hidden;border:1px solid #e2cfa9">
-<tr><td style="background:#1d2b5a;padding:26px 30px;color:#f3e6cf">
+<tr><td style="background:#1e4632;padding:26px 30px;color:#f3e6cf">
   <div style="font-size:30px;color:#e9a23b;line-height:1">ⵣ</div>
   <div style="font-size:24px;letter-spacing:2px;margin-top:6px">${esc((s.site_name || 'Toubkal Leaders').toUpperCase())}</div>
   <div style="font-size:12px;letter-spacing:3px;color:#e9a23b;margin-top:4px">TREKS · SAHARA · AMAZIGH HOSPITALITY</div>
 </td></tr>
-<tr><td style="height:10px;background:repeating-linear-gradient(90deg,#b5482c 0 14px,#e9a23b 14px 28px,#4f6b3a 28px 42px,#1d2b5a 42px 56px)"></td></tr>
+<tr><td style="height:10px;background:repeating-linear-gradient(90deg,#b5482c 0 14px,#e9a23b 14px 28px,#4f6b3a 28px 42px,#1e4632 42px 56px)"></td></tr>
 <tr><td style="padding:30px;font-size:16px;line-height:1.6">${inner}</td></tr>
 <tr><td style="background:#2a1d14;color:#e2cfa9;padding:20px 30px;font-size:13px;line-height:1.6">
   ${esc(s.site_name || 'Toubkal Leaders')} · ${esc(s.address || 'Imlil, High Atlas, Morocco')}<br>
@@ -70,7 +70,7 @@ ${row('Deposit to pay now (' + esc(s.deposit_percent || 30) + '%)', `<span style
 ${row('Balance (paid on arrival)', money(b.total_eur - b.deposit_eur, cur))}
 </table>
 <h3 style="color:#b5482c;border-bottom:2px solid #e9a23b;padding-bottom:6px;margin-top:28px">Deposit — bank transfer details</h3>
-<table width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;background:#1d2b5a;color:#f3e6cf;border-radius:10px">
+<table width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;background:#1e4632;color:#f3e6cf;border-radius:10px">
 <tr><td style="padding:18px 20px"><table width="100%" style="color:#f3e6cf;font-size:15px">
 ${row('<span style="color:#e2cfa9">Account holder</span>', esc(s.account_holder || '—'))}
 ${row('<span style="color:#e2cfa9">Bank</span>', esc(s.bank_name || '—'))}

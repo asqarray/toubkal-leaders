@@ -1,6 +1,6 @@
 # ⵣ Toubkal Leaders
 
-An AI-powered website for Mount Toubkal treks and Sahara tours, with a complete admin panel. The design is built around Amazigh identity: Tifinagh script, rug patterns, and the indigo, saffron and terracotta palette.
+An AI-powered website for Mount Toubkal treks and Sahara tours, with a complete admin panel. The design is built around Amazigh identity: Tifinagh script, rug patterns, and the Atlas-green, saffron and terracotta palette.
 
 ## What's inside
 

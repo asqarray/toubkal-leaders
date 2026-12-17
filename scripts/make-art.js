@@ -123,7 +123,7 @@ function svg(defsExtra, body) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
 <defs>${defsExtra}
 <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
-<radialGradient id="mw"><stop offset="0" stop-color="#c9b8ff"/><stop offset="1" stop-color="#c9b8ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="mw"><stop offset="0" stop-color="#bfe8c8"/><stop offset="1" stop-color="#bfe8c8" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="${W}" height="${H}" fill="url(#sky)"/>
 ${body}
@@ -131,11 +131,11 @@ ${body}
 }
 
 const scenes = {
-  'scene-toubkal': svg(sky([[0, '#1d2b5a'], [0.45, '#b5482c'], [0.75, '#e9a23b'], [1, '#f3d6a0']]),
+  'scene-toubkal': svg(sky([[0, '#1e4632'], [0.45, '#b5482c'], [0.75, '#e9a23b'], [1, '#f3d6a0']]),
     sun(1180, 430, 55, '#ffd27a', 0.6) +
-    mountain(11, 560, 380, '#4a3a6b', { peakX: 0.42, snowline: 330, snowColor: '#f7e6d6', shade: 1 }) +
-    mountain(12, 700, 260, '#3a2a4f', { peakX: 0.75, snowline: 520, snowColor: '#e8cfc4', shade: 1 }) +
-    mountain(13, 820, 140, '#2a1d38', { peaks: 3 }) + mountain(14, 930, 70, '#1a1226', { peaks: 4 })),
+    mountain(11, 560, 380, '#3f6b55', { peakX: 0.42, snowline: 330, snowColor: '#f7e6d6', shade: 1 }) +
+    mountain(12, 700, 260, '#2d5240', { peakX: 0.75, snowline: 520, snowColor: '#e8cfc4', shade: 1 }) +
+    mountain(13, 820, 140, '#1f3a2d', { peaks: 3 }) + mountain(14, 930, 70, '#0f2419', { peaks: 4 })),
   'scene-winter': svg(sky([[0, '#0f1530'], [0.6, '#2c4a8a'], [1, '#9fc0e8']]),
     stars(3, 120, 400) + `<circle cx="1250" cy="180" r="48" fill="#f3e6cf"/><circle cx="1268" cy="168" r="44" fill="#152248"/>` +
     mountain(21, 620, 420, '#c7d6ee', { peakX: 0.45, snowline: 560, snowColor: '#ffffff', shade: 1 }) +
@@ -190,10 +190,10 @@ const scenes = {
 // Transparent parallax layers for the homepage hero
 const layer = body => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice">${body}</svg>`;
 Object.assign(scenes, {
-  'hero-m1': layer(mountain(201, 600, 420, '#5a4a7d', { peakX: 0.62, snowline: 330, snowColor: '#fbeee3', shade: 1 })),
-  'hero-m2': layer(mountain(202, 730, 260, '#3e2f5c', { peakX: 0.22, snowline: 560, snowColor: '#e8d3cf', shade: 1 })),
-  'hero-m3': layer(mountain(203, 840, 150, '#2a1f40', { peaks: 3 }) + houses(204, 1000, 880, 9, '#4a2c3a', '#e9a23b')),
-  'hero-m4': layer(mountain(205, 950, 70, '#170f24', { peaks: 5 })),
+  'hero-m1': layer(mountain(201, 600, 420, '#3f6b55', { peakX: 0.62, snowline: 330, snowColor: '#fbeee3', shade: 1 })),
+  'hero-m2': layer(mountain(202, 730, 260, '#2d5240', { peakX: 0.22, snowline: 560, snowColor: '#e8d3cf', shade: 1 })),
+  'hero-m3': layer(mountain(203, 840, 150, '#1f3a2d', { peaks: 3 }) + houses(204, 1000, 880, 9, '#5a3a24', '#e9a23b')),
+  'hero-m4': layer(mountain(205, 950, 70, '#0f2419', { peaks: 5 })),
   'hero-d1': layer(dune(301, 660, 150, '#d98a3f', { ridge: '#ffe2b0' })),
   'hero-d2': layer(dune(302, 770, 170, '#b8612c', { ridge: '#ffd29a' }) + caravan(900, 690, 1, '#3a1a12', 4)),
   'hero-d3': layer(dune(303, 890, 140, '#8a3f1c', { ridge: '#f0a060' })),

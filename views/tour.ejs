@@ -40,7 +40,7 @@ const alt = parseInt(String(tour.max_altitude || '').replace(/[^\d]/g, '')) || 0
           <path d="M<%= pts.map(p => p.join(' ')).join(' L') %> L600 140 L0 140 Z" fill="rgba(233,162,59,.15)"/>
           <path class="line" d="M<%= pts.map(p => p.join(' ')).join(' L') %>" fill="none" stroke="#e9a23b" stroke-width="3"/>
           <text x="<%= pts.find(p => p[1] === 12)[0] %>" y="8" fill="#fff" font-size="12" text-anchor="middle">▲ <%= tour.max_altitude %></text>
-          <text x="4" y="136" fill="#c9c3d8" font-size="11">Imlil 1,740 m</text>
+          <text x="4" y="136" fill="#c6dccd" font-size="11">Imlil 1,740 m</text>
         </svg>
       </div>
       <% } %>
@@ -65,7 +65,7 @@ const alt = parseInt(String(tour.max_altitude || '').replace(/[^\d]/g, '')) || 0
 
     <aside class="book-box reveal right" id="book">
       <div class="top"><small style="letter-spacing:.15em;text-transform:uppercase">From</small><br><b><%= money(tour.price_eur) %></b><% if (tour.old_price_eur) { %><s><%= money(tour.old_price_eur) %></s><% } %> <small>/ person</small>
-        <% if (tour.price_note) { %><div style="font-size:.85rem;color:#c9c3d8;margin-top:4px"><%= tour.price_note %></div><% } %></div>
+        <% if (tour.price_note) { %><div style="font-size:.85rem;color:#c6dccd;margin-top:4px"><%= tour.price_note %></div><% } %></div>
       <form id="book-form" method="post" action="/book" data-price="<%= tour.price_eur %>" data-deposit="<%= s.deposit_percent || 30 %>" data-currency="<%= s.currency || 'EUR' %>">
         <input type="hidden" name="tour_id" value="<%= tour.id %>">
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
