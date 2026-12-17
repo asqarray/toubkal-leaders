@@ -1,0 +1,40 @@
+<%- include('_top', { title: post.title || 'New post' }) %>
+<h1><%= post.id ? 'Edit post' : 'New post' %> <% if (post.id) { %><a class="btn ghost sm" href="/blog/<%= post.slug %>" target="_blank">View ↗</a><% } %></h1>
+<% if (typeof saved !== 'undefined' && saved) { %><div class="flash">Saved ✓</div><% } %>
+<div class="panel ai-panel" id="ai"><h2>✦ AI article writer (DeepSeek)</h2>
+  <p class="muted">Enter a keyword from the <a href="/admin/seo">keyword plan</a>. The AI writes a full SEO article (title, meta, FAQ, internal links to your tours). Always review facts before publishing.</p>
+  <div class="row"><input id="gen-kw" placeholder="e.g. toubkal in april" value="<%= post.keyword || '' %>"><input id="gen-notes" placeholder="Optional notes: tone, angle, length…"><button class="btn" id="gen-btn" type="button" <%= aiOn ? '' : 'disabled' %>>Generate article</button></div>
+  <div id="gen-status" class="muted"></div></div>
+<form method="post" action="/admin/posts/save?_csrf=<%= csrf %>" enctype="multipart/form-data" class="editor" id="post-form">
+<input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= post.id || '' %>">
+<div class="ed-main"><div class="panel">
+  <label>Title<input name="title" value="<%= post.title || '' %>" required></label>
+  <label>URL slug<input name="slug" value="<%= post.slug || '' %>"></label>
+  <label>Excerpt <small class="cnt" data-max="160"></small><textarea name="excerpt" rows="2"><%= post.excerpt || '' %></textarea></label>
+  <label>Content (markdown)
+    <span class="ai-row"><button type="button" class="ai-btn" data-ai="content" data-instr="Improve this blog article: better structure, more helpful detail, keep all facts and links, keep markdown. Return only the markdown.">✦ AI improve</button>
+    <button type="button" class="ai-btn" data-ai="content" data-instr="Add a FAQ section (4 questions as ### headings with short answers) at the end of this article, relevant to the topic. Return the full article in markdown.">✦ Add FAQ</button>
+    <button type="button" class="ai-btn" data-ai="content" data-instr="Translate this article to French, keep markdown and links. Return only the translation.">✦ To French</button>
+    <button type="button" class="md-preview" data-for="content">Preview</button></span>
+    <textarea name="content" rows="26" class="mono"><%= post.content || '' %></textarea></label>
+  <div class="md-out prose-admin" id="prev-content"></div>
+</div></div>
+<div class="ed-side">
+  <div class="panel sticky"><label class="inline"><input type="checkbox" name="published" <%= post.published ? 'checked' : '' %>> Published</label>
+    <label>Publish date<input type="date" name="published_at" value="<%= String(post.published_at || new Date().toISOString()).slice(0, 10) %>"></label>
+    <button class="btn wide">💾 Save post</button></div>
+  <div class="panel"><h2>SEO</h2>
+    <label>Target keyword<input name="keyword" value="<%= post.keyword || '' %>"></label>
+    <label>Meta title <small class="cnt" data-max="60"></small><input name="meta_title" value="<%= post.meta_title || '' %>"></label>
+    <label>Meta description <small class="cnt" data-max="155"></small><textarea name="meta_description" rows="3"><%= post.meta_description || '' %></textarea></label>
+    <label>Category<select name="category"><% ['Toubkal','Atlas Mountains','Sahara','Amazigh Culture','Travel Tips'].forEach(c => { %><option <%= post.category === c ? 'selected' : '' %>><%= c %></option><% }) %></select></label>
+    <label>Tags<input name="tags" value="<%= post.tags || '' %>"></label>
+    <div id="seo-score" class="seo-score"></div></div>
+  <div class="panel"><h2>Cover picture</h2><img src="<%= post.image || '/img/scene-atlas-valley.svg' %>" class="preview" id="img-prev" alt="">
+    <label>Upload<input type="file" name="image_file" accept="image/*" id="img-file"></label>
+    <label>…or URL<input name="image" value="<%= post.image || '' %>" id="img-url"></label>
+    <details><summary>Pick from library</summary><div class="pick-grid"><% media.forEach(m => { %><img src="<%= m.url %>" data-pick="<%= m.url %>" alt=""><% }) %>
+      <% ['scene-toubkal','scene-winter','scene-atlas-valley','scene-village','scene-mgoun','scene-lake','scene-dunes','scene-camels','scene-camp','scene-kasbah','scene-cedar'].forEach(n => { %><img src="/img/<%= n %>.svg" data-pick="/img/<%= n %>.svg" alt=""><% }) %></div></details></div>
+</div></form>
+<% if (post.id) { %><div class="danger"><form method="post" action="/admin/posts/<%= post.id %>/delete" onsubmit="return confirm('Delete this post?')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">Delete post</button></form></div><% } %>
+<%- include('_bottom') %>

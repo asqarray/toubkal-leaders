@@ -1,0 +1,25 @@
+<%- include('_top', { title: 'Dashboard' }) %>
+<h1>Azul, <%= admin.username %> ⵣ</h1>
+<div class="kpis">
+  <div class="kpi"><small>Bookings</small><b><%= stats.bookings %></b></div>
+  <div class="kpi"><small>Deposits awaited</small><b><%= money(stats.deposits) %></b></div>
+  <div class="kpi"><small>Confirmed revenue</small><b><%= money(stats.revenue) %></b></div>
+  <div class="kpi"><small>Chats</small><b><%= stats.chats %></b></div>
+  <div class="kpi"><small>Tours</small><b><%= stats.tours %></b></div>
+  <div class="kpi"><small>Blog posts</small><b><%= stats.posts %></b></div>
+</div>
+<% if (checklist.some(c => !c.ok)) { %>
+<div class="panel"><h2>Setup checklist</h2><ul class="check"><% checklist.forEach(c => { %><li class="<%= c.ok ? 'ok' : '' %>"><a href="<%= c.href %>"><%= c.ok ? '✓' : '○' %> <%= c.label %></a></li><% }) %></ul></div>
+<% } %>
+<div class="cols">
+  <div class="panel"><h2>Latest bookings <a href="/admin/bookings" class="more">all →</a></h2>
+    <table><% bookings.forEach(b => { %><tr><td><a href="/admin/bookings/<%= b.id %>"><b><%= b.ref %></b></a><br><small><%= b.name %></small></td><td><small><%= b.tour_title %><br><%= b.start_date %> · <%= b.people %>p</small></td><td><span class="st <%= b.status %>"><%= b.status.replace('_', ' ') %></span></td></tr><% }) %></table>
+    <% if (!bookings.length) { %><p class="muted">No bookings yet.</p><% } %></div>
+  <div class="panel"><h2>Inbox <a href="/admin/inbox" class="more">open →</a></h2>
+    <% convs.forEach(c => { %><a class="conv-row <%= c.unread ? 'unread' : '' %>" href="/admin/inbox/<%= c.id %>"><b><%= c.name || c.email || 'Visitor #' + c.id %></b> <span class="tag"><%= c.channel %></span> <span class="tag <%= c.mode %>"><%= c.mode === 'ai' ? 'AI' : 'Human' %></span><br><small><%= (c.last || '').slice(0, 90) %></small></a><% }) %>
+    <% if (!convs.length) { %><p class="muted">No conversations yet.</p><% } %></div>
+</div>
+<div class="panel ai-panel"><h2>✦ AI business assistant</h2><p class="muted">Ask anything: "Write an Instagram post for our winter Toubkal trek", "Suggest prices for a 5-day trek", "Translate our 3-day tour description to French", "Reply to a customer asking about kids on Toubkal"…</p>
+  <form id="ai-ask"><textarea name="prompt" rows="3" placeholder="What can I help with today?"></textarea><button class="btn" <%= aiOn ? '' : 'disabled' %>>Ask AI</button><% if (!aiOn) { %> <a href="/admin/settings#ai">Add your DeepSeek key</a><% } %></form>
+  <div id="ai-out" class="ai-out"></div></div>
+<%- include('_bottom') %>

@@ -1,0 +1,203 @@
+/* Toubkal Leaders — front-end interactions & animations */
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- loader
+  addEventListener('load', () => setTimeout(() => $('#loader')?.classList.add('done'), 350));
+  setTimeout(() => $('#loader')?.classList.add('done'), 2500);
+
+  // ---- header & burger
+  const header = $('.site-header');
+  const onScroll = () => header && header.classList.toggle('scrolled', scrollY > 40);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  $('.burger')?.addEventListener('click', () => $('.menu').classList.toggle('open'));
+
+  // ---- reveal on scroll + counters + journey path
+  $$('.stagger').forEach(g => [...g.children].forEach((c, i) => c.style.setProperty('--i', i)));
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in');
+    if (e.target.dataset.count) countUp(e.target);
+    io.unobserve(e.target);
+  }), { threshold: .15, rootMargin: '0px 0px -40px 0px' });
+  $$('.reveal, [data-count], .journey, .altitude').forEach(el => io.observe(el));
+  function countUp(el) {
+    const end = parseFloat(el.dataset.count), suf = el.dataset.suffix || '', dur = 1800, t0 = performance.now();
+    const fmt = n => Math.round(n).toLocaleString('en-US');
+    const tick = t => { const p = Math.min((t - t0) / dur, 1); el.textContent = fmt(end * (1 - Math.pow(1 - p, 3))) + suf; if (p < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+
+  // ---- hero: two worlds, parallax, word swap, floating Tifinagh letters
+  const hero = $('.hero');
+  if (hero) {
+    const worlds = $$('.world', hero), btns = $$('.switch button', hero), swap = $('.swap', hero);
+    const words = { mountains: ['Toubkal', 'the Atlas', '4,167 m'], desert: ['the Sahara', 'Erg Chebbi', 'the dunes'] };
+    const texts = { mountains: $('[data-world-text="mountains"]', hero), desert: $('[data-world-text="desert"]', hero) };
+    let current = 'mountains', wi = 0, timer;
+    const show = w => {
+      current = w;
+      worlds.forEach(el => el.classList.toggle('off', el.dataset.world !== w));
+      btns.forEach(b => b.classList.toggle('on', b.dataset.world === w));
+      Object.entries(texts).forEach(([k, el]) => el && (el.hidden = k !== w));
+      wi = 0; typeWord(words[w][0]);
+    };
+    function typeWord(word) {
+      if (!swap) return;
+      if (reduce) { swap.textContent = word; return; }
+      let i = 0; swap.textContent = '';
+      const iv = setInterval(() => { swap.textContent = word.slice(0, ++i); if (i >= word.length) clearInterval(iv); }, 70);
+    }
+    btns.forEach(b => b.addEventListener('click', () => { show(b.dataset.world); clearInterval(timer); }));
+    setInterval(() => { wi = (wi + 1) % 3; typeWord(words[current][wi]); }, 3200);
+    timer = setInterval(() => show(current === 'mountains' ? 'desert' : 'mountains'), 12000);
+    show('mountains');
+    if (!reduce) {
+      const layers = $$('.layer', hero);
+      let mx = 0, my = 0, sy = 0;
+      hero.addEventListener('mousemove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+      addEventListener('scroll', () => { sy = scrollY; }, { passive: true });
+      const loop = () => {
+        layers.forEach(l => { const d = parseFloat(l.dataset.depth || 0); l.style.transform = `translate3d(${-mx * d * 40}px, ${sy * d * .35 - my * d * 14}px, 0)`; });
+        requestAnimationFrame(loop);
+      };
+      loop();
+      const lettersBox = $('.letters', hero);
+      const alphabet = 'ⴰⴱⴳⴷⴹⴻⴼⴽⵀⵃⵄⵅⵇⵉⵊⵍⵎⵏⵓⵔⵕⵖⵙⵚⵛⵜⵟⵡⵢⵣⵥ';
+      for (let i = 0; i < 18; i++) {
+        const s = document.createElement('span');
+        s.textContent = alphabet[Math.floor(Math.random() * alphabet.length)];
+        s.style.left = Math.random() * 100 + '%'; s.style.fontSize = 18 + Math.random() * 46 + 'px';
+        s.style.animationDuration = 18 + Math.random() * 26 + 's'; s.style.animationDelay = -Math.random() * 40 + 's';
+        lettersBox?.appendChild(s);
+      }
+    }
+  }
+
+  // ---- AI trip planner
+  const planForm = $('#planner-form');
+  if (planForm) planForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const out = $('#plan-result'), btn = planForm.querySelector('button[type=submit]');
+    const fd = new FormData(planForm);
+    const interests = fd.getAll('interest').join(', ') + (fd.get('extra') ? ', ' + fd.get('extra') : '');
+    btn.disabled = true;
+    out.innerHTML = '<p>Amnay is planning your journey <span class="typing"><i></i><i></i><i></i></span></p>';
+    try {
+      const r = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ days: fd.get('days'), month: fd.get('month'), people: fd.get('people'), level: fd.get('level'), interests }) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'Error');
+      out.innerHTML = `<p style="font-size:1.1rem">${esc(data.intro || '')}</p>` + data.picks.map(p => `
+        <a class="pick" href="/tours/${encodeURIComponent(p.slug)}"><img src="${esc(p.image)}" alt=""><div><h4>${esc(p.title)}</h4>
+        <p>${esc(p.why || '')}</p><p><b style="color:var(--terra)">from €${p.price}</b> · ${p.days} day(s) · ${esc(p.difficulty)}</p></div></a>`).join('') +
+        (data.tips?.length ? `<ul class="tips">${data.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+    } catch (err) { out.innerHTML = `<p>Sorry, the planner is resting. Please try the chat or <a href="/contact">contact us</a>.</p>`; }
+    btn.disabled = false;
+  });
+
+  // ---- booking price calculator
+  const bf = $('#book-form');
+  if (bf) {
+    const price = parseFloat(bf.dataset.price), pct = parseFloat(bf.dataset.deposit), cur = bf.dataset.currency || 'EUR';
+    const fmt = n => new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur }).format(n);
+    const calc = () => {
+      const n = Math.max(1, parseInt(bf.people.value, 10) || 1), total = price * n;
+      $('#t-total').textContent = fmt(total); $('#t-dep').textContent = fmt(Math.round(total * pct) / 100);
+    };
+    bf.people.addEventListener('input', calc); calc();
+    const d = bf.start_date; const t = new Date(); t.setDate(t.getDate() + 2); d.min = t.toISOString().slice(0, 10);
+    bf.addEventListener('submit', () => { const b = bf.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Reserving…'; });
+  }
+
+  // ---- copy buttons
+  $$('[data-copy]').forEach(b => b.addEventListener('click', () => {
+    navigator.clipboard?.writeText(b.dataset.copy); const t = b.textContent; b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = t, 1500);
+  }));
+
+  // ---- blog: reading progress & TOC highlight
+  const prog = $('.progress');
+  if (prog) addEventListener('scroll', () => {
+    const h = document.documentElement; prog.style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100 + '%';
+  }, { passive: true });
+  const tocLinks = $$('.toc a');
+  if (tocLinks.length) {
+    const heads = $$('.prose h2');
+    heads.forEach((h, i) => h.id = h.id || 'h-' + i);
+    tocLinks.forEach((a, i) => heads[i] && (a.href = '#' + heads[i].id));
+    const tio = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) tocLinks.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+    }), { rootMargin: '-20% 0px -70% 0px' });
+    heads.forEach(h => tio.observe(h));
+  }
+
+  // ---- helpers
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function md(s) {
+    let h = esc(s);
+    h = h.replace(/\[([^\]]+)\]\(((?:\/|https?:\/\/)[^\s)]+)\)/g, (m, t, u) => `<a href="${u}"${u.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`);
+    h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\s)\*([^*\n]+)\*/g, '$1<i>$2</i>');
+    const lines = h.split('\n'); let out = '', inList = false;
+    for (const l of lines) {
+      const m = l.match(/^\s*(?:[-•*]|\d+\.)\s+(.*)/);
+      if (m) { if (!inList) { out += '<ul>'; inList = true; } out += `<li>${m[1]}</li>`; continue; }
+      if (inList) { out += '</ul>'; inList = false; }
+      if (l.trim()) out += `<p>${l}</p>`;
+    }
+    return out + (inList ? '</ul>' : '');
+  }
+  window.TL = { esc, md };
+
+  // ---- chat widget
+  const chat = $('#chat'), launch = $('#chat-launch');
+  if (!chat) return;
+  const msgs = $('.msgs', chat), form = $('form', chat), input = $('textarea', chat);
+  let token = localStorage.getItem('tl_chat'), lastId = 0, polling, started = false;
+  const render = list => list.forEach(m => {
+    if (m.id <= lastId) return; lastId = m.id;
+    const d = document.createElement('div'); d.className = 'msg ' + m.role;
+    d.innerHTML = (m.role === 'admin' ? '<span class="who">Guide · human</span>' : m.role === 'assistant' ? '<span class="who">Amnay · AI</span>' : '') + md(m.content);
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+  async function start() {
+    if (started) return; started = true;
+    const r = await fetch('/api/chat/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
+    const data = await r.json();
+    if (data.token) { token = data.token; localStorage.setItem('tl_chat', token); render(data.messages || []); }
+    clearInterval(polling);
+    polling = setInterval(poll, 5000);
+  }
+  async function poll() {
+    if (!token || !chat.classList.contains('open')) return;
+    try { const r = await fetch(`/api/chat/poll?token=${encodeURIComponent(token)}&after=${lastId}`); if (r.ok) render((await r.json()).messages); } catch {}
+  }
+  const open = () => { chat.classList.add('open'); launch.style.display = 'none'; start(); setTimeout(() => input.focus(), 300); };
+  launch.addEventListener('click', open);
+  $$('[data-open-chat]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); open(); }));
+  $('.close', chat).addEventListener('click', () => { chat.classList.remove('open'); launch.style.display = ''; });
+  async function send(text) {
+    if (!text.trim()) return;
+    await start();
+    const tmp = document.createElement('div'); tmp.className = 'msg user'; tmp.innerHTML = md(text); msgs.appendChild(tmp);
+    const typing = document.createElement('div'); typing.className = 'msg assistant'; typing.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    msgs.appendChild(typing); msgs.scrollTop = msgs.scrollHeight;
+    try {
+      const email = $('.email-bar input', chat)?.value;
+      const r = await fetch('/api/chat/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, content: text, after: lastId, email }) });
+      const data = await r.json();
+      tmp.remove(); typing.remove();
+      if (!r.ok) { const e = document.createElement('div'); e.className = 'msg assistant'; e.textContent = data.error || 'Error'; msgs.appendChild(e); return; }
+      render(data.messages || []);
+      if (data.mode === 'human') $('.email-bar', chat).hidden = false;
+    } catch { typing.remove(); }
+  }
+  form.addEventListener('submit', e => { e.preventDefault(); const t = input.value; input.value = ''; send(t); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  $$('.quick button', chat).forEach(b => b.addEventListener('click', () => send(b.textContent)));
+  $('.email-bar button', chat)?.addEventListener('click', () => { const v = $('.email-bar input', chat).value; if (v) { send(`My email is ${v}`); $('.email-bar', chat).hidden = true; } });
+  if (token && sessionStorage.getItem('tl_chat_open')) open();
+  addEventListener('beforeunload', () => chat.classList.contains('open') ? sessionStorage.setItem('tl_chat_open', 1) : sessionStorage.removeItem('tl_chat_open'));
+})();

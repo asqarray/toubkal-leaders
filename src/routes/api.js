@@ -1,0 +1,97 @@
+// Public JSON API: live chat widget + AI trip planner.
+const express = require('express');
+const { db, parseTour } = require('../db');
+const ai = require('../ai');
+const mailer = require('../mailer');
+const { createConversation, addMessage, byToken } = require('../chat');
+
+const router = express.Router();
+
+// Simple per-IP rate limiter to protect the DeepSeek budget.
+const hits = new Map();
+function limit(max, windowMs) {
+  return (req, res, next) => {
+    const key = req.ip + req.path;
+    const now = Date.now();
+    const arr = (hits.get(key) || []).filter(t => now - t < windowMs);
+    if (arr.length >= max) return res.status(429).json({ error: 'Too many requests — please wait a moment.' });
+    arr.push(now); hits.set(key, arr); next();
+  };
+}
+setInterval(() => hits.clear(), 3600e3).unref();
+
+function publicMessages(convId, after = 0) {
+  return db.prepare("SELECT id, role, content, created_at FROM messages WHERE conversation_id = ? AND id > ? AND role != 'system' ORDER BY id")
+    .all(convId, after);
+}
+
+router.post('/chat/start', limit(10, 3600e3), (req, res) => {
+  const existing = byToken(req.body.token);
+  if (existing) return res.json({ token: existing.token, messages: publicMessages(existing.id), mode: existing.mode });
+  const conv = createConversation({ name: String(req.body.name || '').slice(0, 120), email: String(req.body.email || '').slice(0, 160) });
+  const welcome = 'Azul! ⵣ I\'m Amnay, the Toubkal Leaders assistant. Ask me anything about climbing Toubkal, Atlas treks or Sahara tours — prices, seasons, what to pack. A human guide can also join the chat anytime.';
+  addMessage(conv.id, 'assistant', welcome);
+  db.prepare('UPDATE conversations SET unread = 0 WHERE id = ?').run(conv.id);
+  res.json({ token: conv.token, messages: publicMessages(conv.id), mode: 'ai' });
+});
+
+router.post('/chat/message', limit(30, 600e3), async (req, res) => {
+  const conv = byToken(req.body.token);
+  if (!conv) return res.status(404).json({ error: 'Conversation not found' });
+  const content = String(req.body.content || '').trim().slice(0, 2000);
+  if (!content) return res.status(400).json({ error: 'Empty message' });
+  if (req.body.email && !conv.email) {
+    db.prepare('UPDATE conversations SET email = ?, name = COALESCE(name, ?) WHERE id = ?')
+      .run(String(req.body.email).slice(0, 160), String(req.body.name || '').slice(0, 120) || null, conv.id);
+  }
+  addMessage(conv.id, 'user', content);
+
+  const wantsHuman = /\b(human|real person|agent|operator|speak to (someone|a person))\b/i.test(content);
+  if (conv.mode === 'ai' && !wantsHuman && ai.aiAvailable()) {
+    try {
+      const { text, handoff } = await ai.chatReply(conv.id);
+      addMessage(conv.id, 'assistant', text);
+      if (handoff) {
+        db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
+        mailer.notifyAdmin('A chat guest needs a human reply', `<p>Conversation #${conv.id} was handed over by the AI assistant. Open Admin → Inbox.</p>`).catch(() => {});
+      } else {
+        db.prepare('UPDATE conversations SET unread = 0 WHERE id = ? AND unread > 0 AND mode = ?').run(conv.id, 'ai');
+      }
+    } catch (e) {
+      console.error('chat AI error:', e.message);
+      addMessage(conv.id, 'assistant', 'Thanks for your message! Our team has been notified and will reply here shortly. You can also reach us on WhatsApp.');
+      db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
+    }
+  } else if (conv.mode === 'ai') {
+    db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
+    addMessage(conv.id, 'assistant', 'Of course — a member of our team will reply here as soon as possible (usually within a few hours). Leave your email so we can also answer you there.');
+    mailer.notifyAdmin('A chat guest is waiting for a reply', `<p>Conversation #${conv.id}: “${mailer.esc(content)}”</p>`).catch(() => {});
+  }
+  const after = parseInt(req.body.after, 10) || 0;
+  const fresh = db.prepare('SELECT mode FROM conversations WHERE id = ?').get(conv.id);
+  res.json({ messages: publicMessages(conv.id, after), mode: fresh.mode });
+});
+
+router.get('/chat/poll', limit(240, 600e3), (req, res) => {
+  const conv = byToken(req.query.token);
+  if (!conv) return res.status(404).json({ error: 'not found' });
+  res.json({ messages: publicMessages(conv.id, parseInt(req.query.after, 10) || 0), mode: conv.mode });
+});
+
+router.post('/plan', limit(12, 3600e3), async (req, res) => {
+  const input = {
+    days: String(req.body.days || '').slice(0, 10), month: String(req.body.month || '').slice(0, 20),
+    interests: String(req.body.interests || '').slice(0, 300), level: String(req.body.level || '').slice(0, 30),
+    people: String(req.body.people || '').slice(0, 10),
+  };
+  let plan;
+  try { plan = ai.aiAvailable() ? await ai.planTrip(input) : ai.planTripFallback(input); }
+  catch (e) { console.warn('planner fallback:', e.message); plan = ai.planTripFallback(input); }
+  const picks = (plan.picks || []).map(p => {
+    const t = parseTour(db.prepare('SELECT * FROM tours WHERE slug = ? AND published = 1').get(p.slug));
+    return t && { slug: t.slug, title: t.title, image: t.image, price: t.price_eur, days: t.duration_days, difficulty: t.difficulty, why: p.why };
+  }).filter(Boolean);
+  res.json({ intro: plan.intro, picks, tips: (plan.tips || []).slice(0, 4), ai: ai.aiAvailable() });
+});
+
+module.exports = router;

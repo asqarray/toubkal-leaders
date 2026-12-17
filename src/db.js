@@ -1,0 +1,83 @@
+// Database layer — uses Node's built-in SQLite (no native compilation needed).
+process.removeAllListeners('warning'); // silence the "SQLite is experimental" notice
+const { DatabaseSync } = require('node:sqlite');
+const path = require('path');
+const fs = require('fs');
+
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = new DatabaseSync(path.join(DATA_DIR, 'toubkal-leaders.db'));
+db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS admins (
+  id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS tours (
+  id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'trek', duration_days INTEGER DEFAULT 1,
+  difficulty TEXT DEFAULT 'Moderate', price_eur REAL DEFAULT 0, old_price_eur REAL,
+  price_note TEXT, summary TEXT, description TEXT, highlights TEXT DEFAULT '[]',
+  itinerary TEXT DEFAULT '[]', included TEXT DEFAULT '[]', excluded TEXT DEFAULT '[]',
+  image TEXT, gallery TEXT DEFAULT '[]', max_altitude TEXT, start_point TEXT,
+  group_size TEXT, season TEXT, featured INTEGER DEFAULT 0, published INTEGER DEFAULT 1,
+  sort INTEGER DEFAULT 0, meta_title TEXT, meta_description TEXT, keywords TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS posts (
+  id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL, excerpt TEXT,
+  content TEXT, image TEXT, category TEXT DEFAULT 'Guides', tags TEXT, keyword TEXT,
+  meta_title TEXT, meta_description TEXT, published INTEGER DEFAULT 1,
+  published_at TEXT DEFAULT CURRENT_TIMESTAMP, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS bookings (
+  id INTEGER PRIMARY KEY, ref TEXT UNIQUE NOT NULL, view_key TEXT NOT NULL,
+  tour_id INTEGER, tour_title TEXT, start_date TEXT, people INTEGER DEFAULT 1,
+  name TEXT, email TEXT, phone TEXT, country TEXT, message TEXT,
+  total_eur REAL, deposit_eur REAL, status TEXT DEFAULT 'awaiting_deposit',
+  email_sent INTEGER DEFAULT 0, email_error TEXT, ai_note TEXT, conversation_id INTEGER,
+  admin_notes TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS conversations (
+  id INTEGER PRIMARY KEY, token TEXT UNIQUE NOT NULL, name TEXT, email TEXT,
+  channel TEXT DEFAULT 'chat', mode TEXT DEFAULT 'ai', status TEXT DEFAULT 'open',
+  unread INTEGER DEFAULT 0, summary TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY, conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS media (
+  id INTEGER PRIMARY KEY, url TEXT NOT NULL, original_name TEXT, alt TEXT,
+  created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS testimonials (
+  id INTEGER PRIMARY KEY, name TEXT, country TEXT, text TEXT, rating INTEGER DEFAULT 5,
+  tour TEXT, published INTEGER DEFAULT 1, sort INTEGER DEFAULT 0);
+`);
+
+const JSON_FIELDS = ['highlights', 'itinerary', 'included', 'excluded', 'gallery'];
+function parseTour(t) {
+  if (!t) return t;
+  const out = { ...t };
+  for (const f of JSON_FIELDS) {
+    try { out[f] = JSON.parse(t[f] || '[]'); } catch { out[f] = []; }
+  }
+  return out;
+}
+
+// ---- settings helpers -------------------------------------------------------
+function getSettings() {
+  const rows = db.prepare('SELECT key, value FROM settings').all();
+  const s = {};
+  for (const r of rows) s[r.key] = r.value;
+  return s;
+}
+function setSetting(key, value) {
+  db.prepare('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .run(key, value == null ? '' : String(value));
+}
+
+function slugify(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90);
+}
+
+module.exports = { db, parseTour, getSettings, setSetting, slugify, DATA_DIR, JSON_FIELDS };

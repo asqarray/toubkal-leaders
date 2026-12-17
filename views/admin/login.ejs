@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin login</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/admin.css"><link rel="icon" href="/favicon.svg"></head>
+<body class="login"><form method="post" action="/admin/login" class="login-box">
+<img src="/img/logo.svg" alt="" width="70"><h1>Admin</h1><p><%= s.site_name %></p>
+<% if (error) { %><div class="flash err"><%= error %></div><% } %>
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<label>Username<input name="username" required autofocus autocomplete="username"></label>
+<label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+<button class="btn">Log in</button></form></body></html>

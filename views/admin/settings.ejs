@@ -1,0 +1,47 @@
+<%- include('_top', { title: 'Settings' }) %>
+<h1>Settings</h1>
+<% const msgs = { saved: 'Settings saved ✓', passok: 'Password changed ✓', badpass: 'Current password is wrong.', shortpass: 'New password must be at least 8 characters.', mailok: 'Test email sent ✓ — check your inbox.', simulated: 'SMTP not configured — the test email was saved to data/outbox/ instead of being sent.' }; %>
+<% if (msg) { %><div class="flash <%= /bad|short|error/i.test(msg) ? 'err' : '' %>"><%= msgs[msg] || msg %></div><% } %>
+<form method="post" action="/admin/settings"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="panel grid2" id="company"><h2 class="full">Company</h2>
+  <label>Site name<input name="site_name" value="<%= s.site_name %>"></label><label>Tagline<input name="tagline" value="<%= s.tagline %>"></label>
+  <label>Phone<input name="phone" value="<%= s.phone %>"></label><label>WhatsApp number (digits, with country code)<input name="whatsapp" value="<%= s.whatsapp %>"></label>
+  <label>Public email<input name="email" value="<%= s.email %>"></label><label>Address<input name="address" value="<%= s.address %>"></label>
+  <label>Years of experience<input name="years_experience" value="<%= s.years_experience %>"></label><label>Happy travellers (counter)<input name="happy_travellers" value="<%= s.happy_travellers %>"></label>
+  <label>Public site URL (e.g. https://toubkalleaders.com)<input name="base_url" value="<%= s.base_url %>"></label><label>Google Analytics ID (G-XXXX)<input name="google_analytics_id" value="<%= s.google_analytics_id || '' %>"></label>
+  <label>Instagram URL<input name="instagram" value="<%= s.instagram || '' %>"></label><label>Facebook URL<input name="facebook" value="<%= s.facebook || '' %>"></label>
+  <label>Tripadvisor URL<input name="tripadvisor" value="<%= s.tripadvisor || '' %>"></label><label>YouTube / TikTok URL<input name="youtube" value="<%= s.youtube || '' %>"></label>
+</div>
+<div class="panel grid2" id="bank"><h2 class="full">🏦 Bank &amp; deposit <small class="muted">— sent automatically in the booking email</small></h2>
+  <label>Account holder<input name="account_holder" value="<%= s.account_holder %>"></label><label>Bank name<input name="bank_name" value="<%= s.bank_name %>"></label>
+  <label>IBAN<input name="iban" value="<%= s.iban %>" placeholder="MA64 0000 0000 0000 0000 0000 000" style="font-family:monospace"></label><label>SWIFT / BIC<input name="swift" value="<%= s.swift %>" style="font-family:monospace"></label>
+  <label>Deposit %<input type="number" name="deposit_percent" min="0" max="100" value="<%= s.deposit_percent %>"></label><label>Pay deposit within (days)<input type="number" name="deposit_deadline_days" value="<%= s.deposit_deadline_days %>"></label>
+  <label>Currency<select name="currency"><% ['EUR','USD','GBP','MAD'].forEach(c => { %><option <%= s.currency === c ? 'selected' : '' %>><%= c %></option><% }) %></select></label>
+  <label>Cancellation policy<textarea name="cancellation_policy" rows="2"><%= s.cancellation_policy %></textarea></label>
+  <label class="full">Extra payment instructions (optional)<textarea name="payment_instructions_extra" rows="2"><%= s.payment_instructions_extra || '' %></textarea></label>
+</div>
+<div class="panel grid2" id="email"><h2 class="full">✉️ Email sending (SMTP)</h2>
+  <p class="full muted">Use your email provider's SMTP (Gmail/Google Workspace: smtp.gmail.com, port 465, with an "App password"; Zoho, OVH, Brevo, Mailgun also work). Until this is set, emails are saved in <code>data/outbox/</code>.</p>
+  <label>SMTP host<input name="smtp_host" value="<%= s.smtp_host || '' %>" placeholder="smtp.gmail.com"></label><label>Port<input name="smtp_port" value="<%= s.smtp_port || '465' %>"></label>
+  <label>Username<input name="smtp_user" value="<%= s.smtp_user || '' %>" autocomplete="off"></label><label>Password <% if (s.smtp_pass_set) { %><small>(saved — leave empty to keep)</small><% } %><input type="password" name="smtp_pass" autocomplete="new-password"></label>
+  <label>From (e.g. "Toubkal Leaders" &lt;info@…&gt;)<input name="mail_from" value="<%= s.mail_from || '' %>"></label><label>Notify me of bookings/messages at<input name="admin_notify_email" value="<%= s.admin_notify_email || '' %>"></label>
+  <label>Email signature name<input name="signature_name" value="<%= s.signature_name || '' %>"></label><label>Language for AI email note<input name="email_language" value="<%= s.email_language || 'English' %>"></label>
+  <label class="inline"><input type="checkbox" name="smtp_secure" value="1" <%= s.smtp_secure === '1' ? 'checked' : '' %>> Use SSL/TLS (port 465)</label>
+</div>
+<div class="panel grid2" id="ai"><h2 class="full">✦ AI — DeepSeek</h2>
+  <p class="full muted">Powers the website chat assistant, the homepage trip planner, personalised booking emails, blog writer, reply drafts and the dashboard assistant. Get a key at platform.deepseek.com.</p>
+  <label>DeepSeek API key <% if (s.deepseek_api_key_set) { %><small>(saved ✓ — leave empty to keep)</small><% } %><input type="password" name="deepseek_api_key" placeholder="sk-…" autocomplete="off"></label>
+  <label>Model<select name="deepseek_model"><% ['deepseek-chat','deepseek-reasoner'].forEach(m => { %><option <%= s.deepseek_model === m ? 'selected' : '' %>><%= m %></option><% }) %></select></label>
+  <label class="full">Assistant personality<textarea name="ai_persona" rows="3"><%= s.ai_persona %></textarea></label>
+  <label class="inline"><input type="checkbox" name="ai_enabled" <%= s.ai_enabled !== '0' ? 'checked' : '' %>> AI enabled</label>
+  <% if (s.deepseek_api_key_set) { %><label class="inline"><input type="checkbox" name="clear_deepseek"> Remove saved key</label><% } %>
+  <div class="full"><button type="button" class="btn ghost sm" id="test-ai">Test AI connection</button> <span id="test-ai-out" class="muted"></span></div>
+</div>
+<button class="btn">💾 Save settings</button>
+</form>
+<div class="cols" style="margin-top:24px">
+<form method="post" action="/admin/settings/test-email" class="panel"><h2>Test email</h2><input type="hidden" name="_csrf" value="<%= csrf %>"><p class="muted">Sends a test message to the notification address.</p><button class="btn ghost">Send test email</button></form>
+<form method="post" action="/admin/settings/password" class="panel"><h2>Change password</h2><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Current password<input type="password" name="current" required></label><label>New password<input type="password" name="next" minlength="8" required></label><button class="btn">Change</button></form>
+</div>
+<%- include('_bottom') %>

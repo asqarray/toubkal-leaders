@@ -1,0 +1,24 @@
+<%- include('_top', { title: 'SEO & keywords' }) %>
+<h1>SEO &amp; keyword plan</h1>
+<div class="panel"><p>This plan is based on keyword research for Toubkal, High Atlas, Sahara and Amazigh-culture searches. <b>Priority 1</b> = money keywords to win first. The full analysis and strategy is in <code>docs/keyword-analysis.md</code>. Click <b>Write with AI</b> to create an article for any keyword not yet covered.</p>
+<p class="muted">Demand and difficulty are relative estimates. Once the site is live, connect Google Search Console and update this plan with real impressions.</p></div>
+<% const clusters = [...new Set(rows.map(r => r.cluster))]; %>
+<% clusters.forEach(c => { const rs = rows.filter(r => r.cluster === c); %>
+<div class="panel"><h2><%= c %> <small class="muted">(<%= rs.filter(r => r.post || r.tour).length %>/<%= rs.length %> covered)</small></h2>
+<table class="list"><thead><tr><th>Keyword</th><th>Intent</th><th>Demand</th><th>Difficulty</th><th>Priority</th><th>Ranking page</th><th></th></tr></thead><tbody>
+<% rs.forEach(r => { %><tr><td><b><%= r.keyword %></b></td><td><small><%= r.intent %></small></td><td><span class="lvl <%= r.demand %>"><%= r.demand %></span></td><td><span class="lvl d<%= r.difficulty %>"><%= r.difficulty %></span></td><td>P<%= r.priority %></td>
+<td><small><% if (r.post) { %>📝 <a href="/admin/posts/<%= r.post.id %>"><%= r.post.title %></a><% } else if (r.target.startsWith('/')) { %>🔗 <a href="<%= r.target %>" target="_blank"><%= r.target %></a><% } else { %><span class="muted">— not covered —</span><% } %></small></td>
+<td><% if (!r.post) { %><a class="btn sm ghost" href="/admin/posts/new?keyword=<%= encodeURIComponent(r.keyword) %>#ai">✦ Write with AI</a><% } %></td></tr><% }) %>
+</tbody></table></div>
+<% }) %>
+<% if (issues.length) { %><div class="panel"><h2>Content to improve</h2><ul><% issues.forEach(p => { %><li><a href="/admin/posts/<%= p.id %>"><%= p.title %></a> — <span class="muted"><%= p.why %></span></li><% }) %></ul></div><% } %>
+<div class="panel"><h2>Technical SEO (automatic)</h2><ul class="check">
+<li class="ok">✓ XML sitemap at <a href="/sitemap.xml" target="_blank">/sitemap.xml</a> — submit it in Google Search Console</li>
+<li class="ok">✓ robots.txt, canonical URLs, Open Graph & Twitter cards</li>
+<li class="ok">✓ Schema.org: TravelAgency, TouristTrip (with offers & itinerary), BlogPosting</li>
+<li class="ok">✓ Clean keyword URLs (/tours/toubkal-ascent-2-days, /blog/…)</li>
+<li class="ok">✓ Internal links from every article to related tours</li>
+<li class="<%= s.google_analytics_id ? 'ok' : '' %>"><a href="/admin/settings"><%= s.google_analytics_id ? '✓' : '○' %> Google Analytics ID</a></li>
+<li class="<%= s.base_url ? 'ok' : '' %>"><a href="/admin/settings"><%= s.base_url ? '✓' : '○' %> Public site URL set (for canonical/sitemap links)</a></li>
+</ul></div>
+<%- include('_bottom') %>

@@ -1,0 +1,27 @@
+<%- include('_top', { title: 'Conversation' }) %>
+<h1><%= conv.name || conv.email || 'Visitor #' + conv.id %> <span class="tag"><%= conv.channel %></span> <span class="tag <%= conv.mode %>"><%= conv.mode === 'ai' ? 'AI mode' : 'Human mode' %></span></h1>
+<div class="cols wide-left">
+  <div class="panel chatbox">
+    <div class="thread" id="thread" data-conv="<%= conv.id %>" data-last="<%= messages.length ? messages[messages.length - 1].id : 0 %>">
+      <% messages.forEach(m => { %><div class="bubble <%= m.role %>"><span class="who"><%= m.role === 'user' ? (conv.name || 'Guest') : m.role === 'assistant' ? 'Amnay (AI)' : m.role === 'admin' ? 'You' : 'System' %> · <%= String(m.created_at).slice(11, 16) %></span><div><%= m.content %></div></div><% }) %>
+    </div>
+    <form id="reply-form" class="reply">
+      <textarea name="content" rows="4" placeholder="Write your reply…"></textarea>
+      <div class="row"><button type="button" class="ai-btn" id="ai-draft" <%= aiOn ? '' : 'disabled' %>>✦ AI draft reply</button>
+        <% if (conv.email) { %><label class="inline"><input type="checkbox" name="email" checked> Also send by email to <%= conv.email %></label><% } else { %><small class="muted">No email known — reply appears in the website chat only.</small><% } %>
+        <button class="btn">Send</button></div>
+      <div id="reply-status" class="muted"></div>
+    </form>
+  </div>
+  <div>
+    <div class="panel"><h2>Guest</h2><p><b><%= conv.name || '—' %></b><br><%= conv.email || 'no email' %><br><small>Started <%= conv.created_at %></small></p>
+      <% if (booking) { %><p>📅 Booking <a href="/admin/bookings/<%= booking.id %>"><b><%= booking.ref %></b></a><br><small><%= booking.tour_title %> · <%= booking.start_date %> · <%= booking.people %>p<br>Deposit <%= money(booking.deposit_eur) %> — <span class="st <%= booking.status %>"><%= booking.status.replace('_', ' ') %></span></small></p><% } %></div>
+    <div class="panel"><h2>Autopilot</h2><p class="muted">In AI mode, Amnay answers this guest automatically on the website chat. It hands over to you when it's unsure or the guest asks for a human.</p>
+      <form method="post" action="/admin/inbox/<%= conv.id %>/mode"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="mode" value="<%= conv.mode === 'ai' ? 'human' : 'ai' %>">
+        <button class="btn <%= conv.mode === 'ai' ? 'ghost' : 'gold' %> wide"><%= conv.mode === 'ai' ? '✋ Take over (human mode)' : '✦ Hand back to AI' %></button></form></div>
+    <div class="danger">
+      <form method="post" action="/admin/inbox/<%= conv.id %>/status"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="status" value="<%= conv.status === 'closed' ? 'open' : 'closed' %>"><button class="btn ghost sm"><%= conv.status === 'closed' ? 'Reopen' : 'Close / archive' %></button></form>
+      <form method="post" action="/admin/inbox/<%= conv.id %>/delete" onsubmit="return confirm('Delete conversation?')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">Delete</button></form></div>
+  </div>
+</div>
+<%- include('_bottom') %>

@@ -1,0 +1,90 @@
+<%
+const jsonld = {
+  '@context': 'https://schema.org', '@type': 'TouristTrip', name: tour.title, description: tour.summary,
+  image: baseUrl + tour.image, touristType: tour.category === 'trek' ? 'Trekking' : 'Desert tour',
+  itinerary: { '@type': 'ItemList', itemListElement: tour.itinerary.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.title, description: d.text })) },
+  offers: { '@type': 'Offer', price: tour.price_eur, priceCurrency: s.currency || 'EUR', availability: 'https://schema.org/InStock', url: baseUrl + '/tours/' + tour.slug },
+  provider: { '@type': 'TravelAgency', name: s.site_name, url: baseUrl }
+};
+const alt = parseInt(String(tour.max_altitude || '').replace(/[^\d]/g, '')) || 0;
+%>
+<%- include('partials/head', { jsonld }) %>
+<%- include('partials/header') %>
+<section class="page-hero" style="background-image:url(<%= tour.image %>);padding-bottom:120px">
+  <div class="container"><div class="crumbs"><a href="/">Home</a> / <a href="<%= tour.category === 'trek' ? '/treks' : tour.category === 'sahara' ? '/sahara-tours' : '/mountains-and-sahara' %>"><%= tour.category === 'trek' ? 'Treks' : tour.category === 'sahara' ? 'Sahara tours' : 'Mountains + Sahara' %></a> / <%= tour.title %></div>
+    <span class="eyebrow" style="color:var(--saffron-2)"><%= tour.duration_days %> day<%= tour.duration_days > 1 ? 's' : '' %> · <%= tour.difficulty %></span>
+    <h1><%= tour.title %></h1><p class="lead"><%= tour.summary %></p></div>
+</section>
+<div class="band"></div>
+<section class="section" style="padding-top:50px">
+  <div class="container tour-layout">
+    <article>
+      <div class="facts stagger">
+        <div class="fact reveal"><small>Duration</small><b><%= tour.duration_days %> day<%= tour.duration_days > 1 ? 's' : '' %></b></div>
+        <div class="fact reveal"><small>Difficulty</small><b><%= tour.difficulty %></b></div>
+        <% if (tour.max_altitude) { %><div class="fact reveal"><small>Max altitude</small><b><%= tour.max_altitude %></b></div><% } %>
+        <% if (tour.start_point) { %><div class="fact reveal"><small>Start</small><b><%= tour.start_point %></b></div><% } %>
+        <% if (tour.group_size) { %><div class="fact reveal"><small>Group size</small><b><%= tour.group_size %></b></div><% } %>
+        <% if (tour.season) { %><div class="fact reveal"><small>Season</small><b><%= tour.season %></b></div><% } %>
+      </div>
+
+      <% if (tour.highlights.length) { %><h2 class="reveal">Highlights</h2><ul class="highlights stagger"><% tour.highlights.forEach(h => { %><li class="reveal"><%= h %></li><% }) %></ul><% } %>
+
+      <div class="prose reveal" style="margin-top:30px"><%- descriptionHtml %></div>
+
+      <% if (tour.category !== 'sahara' && alt > 2500) { %>
+      <div class="altitude reveal">
+        <small style="letter-spacing:.15em;text-transform:uppercase;color:var(--saffron-2);font-weight:800">Altitude profile</small>
+        <svg viewBox="0 0 600 140" preserveAspectRatio="none">
+          <% const pts = tour.category === 'combo' ? [[0,120],[80,105],[170,60],[240,12],[320,110],[420,125],[600,125]] : tour.duration_days <= 2 ? [[0,120],[160,70],[260,60],[330,12],[420,62],[600,120]] : [[0,120],[100,100],[230,65],[330,60],[420,12],[500,70],[600,120]]; %>
+          <path d="M<%= pts.map(p => p.join(' ')).join(' L') %> L600 140 L0 140 Z" fill="rgba(233,162,59,.15)"/>
+          <path class="line" d="M<%= pts.map(p => p.join(' ')).join(' L') %>" fill="none" stroke="#e9a23b" stroke-width="3"/>
+          <text x="<%= pts.find(p => p[1] === 12)[0] %>" y="8" fill="#fff" font-size="12" text-anchor="middle">▲ <%= tour.max_altitude %></text>
+          <text x="4" y="136" fill="#c9c3d8" font-size="11">Imlil 1,740 m</text>
+        </svg>
+      </div>
+      <% } %>
+
+      <% if (tour.itinerary.length) { %>
+      <h2 class="reveal" style="margin-top:40px">Day-by-day itinerary</h2>
+      <div class="itinerary">
+        <% tour.itinerary.forEach((d, i) => { %><details class="day reveal" data-day="<%= i + 1 %>" <%= i === 0 ? 'open' : '' %>><summary><%= d.title %></summary><p><%= d.text %></p></details><% }) %>
+      </div>
+      <% } %>
+
+      <h2 class="reveal" style="margin-top:40px">What's included</h2>
+      <div class="incl reveal">
+        <div><h3 style="font-size:1.1rem;color:var(--olive)">Included</h3><ul class="yes"><% tour.included.forEach(i => { %><li><%= i %></li><% }) %></ul></div>
+        <div><h3 style="font-size:1.1rem;color:var(--terra)">Not included</h3><ul class="no"><% tour.excluded.forEach(i => { %><li><%= i %></li><% }) %></ul></div>
+      </div>
+
+      <% if (tour.gallery.length) { %><h2 style="margin-top:40px">Gallery</h2><div class="grid c3"><% tour.gallery.forEach(g => { %><img class="reveal zoom" src="<%= g %>" alt="<%= tour.title %>" loading="lazy" style="border-radius:14px;aspect-ratio:4/3;object-fit:cover"><% }) %></div><% } %>
+
+      <% if (posts.length) { %><h2 style="margin-top:50px">Read before you go</h2><div class="grid c3"><% posts.forEach(p => { %><%- include('partials/post-card', { p }) %><% }) %></div><% } %>
+    </article>
+
+    <aside class="book-box reveal right" id="book">
+      <div class="top"><small style="letter-spacing:.15em;text-transform:uppercase">From</small><br><b><%= money(tour.price_eur) %></b><% if (tour.old_price_eur) { %><s><%= money(tour.old_price_eur) %></s><% } %> <small>/ person</small>
+        <% if (tour.price_note) { %><div style="font-size:.85rem;color:#c9c3d8;margin-top:4px"><%= tour.price_note %></div><% } %></div>
+      <form id="book-form" method="post" action="/book" data-price="<%= tour.price_eur %>" data-deposit="<%= s.deposit_percent || 30 %>" data-currency="<%= s.currency || 'EUR' %>">
+        <input type="hidden" name="tour_id" value="<%= tour.id %>">
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="row2"><div class="field"><label>Start date</label><input type="date" name="start_date" required></div>
+          <div class="field"><label>Travellers</label><input type="number" name="people" min="1" max="30" value="2" required></div></div>
+        <div class="field"><label>Full name</label><input name="name" required autocomplete="name"></div>
+        <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email"></div>
+        <div class="row2"><div class="field"><label>Phone / WhatsApp</label><input name="phone" autocomplete="tel"></div>
+          <div class="field"><label>Country</label><input name="country" autocomplete="country-name"></div></div>
+        <div class="field"><label>Message (optional)</label><textarea name="message" rows="2" placeholder="Hotel in Marrakech, dietary needs, questions…"></textarea></div>
+        <div class="total"><div><span>Total</span><b id="t-total">—</b></div><div class="dep"><span>Deposit today (<%= s.deposit_percent || 30 %>%)</span><span id="t-dep">—</span></div></div>
+        <button class="btn" type="submit" style="justify-content:center">Reserve my place</button>
+        <p class="note">No card needed. You'll receive an email with our bank details (IBAN) to pay the deposit. Balance paid on arrival.</p>
+        <p class="note"><a href="#" data-open-chat>Questions? Chat with us →</a></p>
+      </form>
+    </aside>
+  </div>
+</section>
+<% if (related.length) { %>
+<section class="section paper"><div class="container"><h2 class="reveal">You may also love</h2><div class="grid c3 stagger"><% related.forEach(t => { %><%- include('partials/tour-card', { t }) %><% }) %></div></div></section>
+<% } %>
+<%- include('partials/footer') %>

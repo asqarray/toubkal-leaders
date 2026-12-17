@@ -1,0 +1,70 @@
+<%- include('_top', { title: tour.title || 'New tour' }) %>
+<h1><%= tour.id ? 'Edit tour' : 'New tour' %> <% if (tour.id) { %><a class="btn ghost sm" href="/tours/<%= tour.slug %>" target="_blank">View ↗</a><% } %></h1>
+<% if (typeof saved !== 'undefined' && saved) { %><div class="flash">Saved ✓</div><% } %>
+<form method="post" action="/admin/tours/save?_csrf=<%= csrf %>" enctype="multipart/form-data" class="editor">
+<input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= tour.id || '' %>">
+<div class="ed-main">
+  <div class="panel">
+    <label>Title<input name="title" value="<%= tour.title || '' %>" required data-ai-source></label>
+    <label>URL slug <small>(leave empty to generate)</small><input name="slug" value="<%= tour.slug || '' %>"></label>
+    <label>Summary <small>(card & meta text)</small> <button type="button" class="ai-btn" data-ai="summary" data-instr="Write a vivid 1–2 sentence summary (max 200 characters) for this tour. Return only the summary.">✦ AI write</button><textarea name="summary" rows="2"><%= tour.summary || '' %></textarea></label>
+    <label>Description <small>(markdown: ## headings, **bold**, [links](/blog/...))</small>
+      <span class="ai-row"><button type="button" class="ai-btn" data-ai="description" data-instr="Rewrite and expand this tour description into 250–400 engaging, accurate, SEO-optimised words in markdown (use ### subheadings). Keep facts. Return only markdown.">✦ AI improve</button>
+      <button type="button" class="ai-btn" data-ai="description" data-instr="Translate this text to French. Keep markdown formatting. Return only the translation.">✦ To French</button>
+      <button type="button" class="md-preview" data-for="description">Preview</button></span>
+      <textarea name="description" rows="12"><%= tour.description || '' %></textarea></label>
+    <div class="md-out" id="prev-description"></div>
+  </div>
+  <div class="panel"><h2>Itinerary</h2>
+    <div id="days"><% (tour.itinerary.length ? tour.itinerary : [{ title: '', text: '' }]).forEach((d, i) => { %>
+      <div class="dayrow"><b>Day <span class="n"><%= i + 1 %></span></b><input name="it_title" value="<%= d.title %>" placeholder="Title"><textarea name="it_text" rows="3" placeholder="What happens this day"><%= d.text %></textarea><button type="button" class="rm">✕</button></div><% }) %></div>
+    <button type="button" id="add-day" class="btn ghost sm">+ Add day</button>
+  </div>
+  <div class="panel grid2">
+    <label>Highlights <small>(one per line)</small><textarea name="highlights" rows="6"><%= tour.highlights.join('\n') %></textarea></label>
+    <label>Included <small>(one per line)</small><textarea name="included" rows="6"><%= tour.included.join('\n') %></textarea></label>
+    <label>Not included <small>(one per line)</small><textarea name="excluded" rows="6"><%= tour.excluded.join('\n') %></textarea></label>
+    <label>Gallery image URLs <small>(one per line)</small><textarea name="gallery" rows="6"><%= tour.gallery.join('\n') %></textarea>
+      <small>Or upload photos:</small><input type="file" name="gallery_files" accept="image/*" multiple></label>
+  </div>
+  <div class="panel"><h2>SEO</h2>
+    <label>Meta title <small class="cnt" data-max="60"></small><input name="meta_title" value="<%= tour.meta_title || '' %>" maxlength="70"></label>
+    <label>Meta description <small class="cnt" data-max="155"></small><textarea name="meta_description" rows="2" maxlength="170"><%= tour.meta_description || '' %></textarea></label>
+    <label>Target keywords <small>(comma separated)</small><input name="keywords" value="<%= tour.keywords || '' %>"></label>
+    <button type="button" class="ai-btn" id="ai-seo-tour">✦ AI generate SEO fields</button>
+  </div>
+</div>
+<div class="ed-side">
+  <div class="panel sticky">
+    <label class="inline"><input type="checkbox" name="published" <%= tour.published ? 'checked' : '' %>> Published</label>
+    <label class="inline"><input type="checkbox" name="featured" <%= tour.featured ? 'checked' : '' %>> Featured on homepage</label>
+    <button class="btn wide">💾 Save tour</button>
+  </div>
+  <div class="panel"><h2>Price</h2>
+    <label>Price € / person<input type="number" name="price_eur" value="<%= tour.price_eur ?? '' %>" step="1" required></label>
+    <label>"Was" price € <small>(optional promo)</small><input type="number" name="old_price_eur" value="<%= tour.old_price_eur ?? '' %>" step="1"></label>
+    <label>Price note<input name="price_note" value="<%= tour.price_note || '' %>" placeholder="per person, group of 2+"></label>
+  </div>
+  <div class="panel"><h2>Main picture</h2>
+    <img src="<%= tour.image || '/img/scene-toubkal.svg' %>" class="preview" id="img-prev" alt="">
+    <label>Upload new<input type="file" name="image_file" accept="image/*" id="img-file"></label>
+    <label>…or image URL<input name="image" value="<%= tour.image || '' %>" id="img-url"></label>
+    <details><summary>Pick from library</summary><div class="pick-grid"><% media.forEach(m => { %><img src="<%= m.url %>" data-pick="<%= m.url %>" alt=""><% }) %>
+      <% ['scene-toubkal','scene-winter','scene-atlas-valley','scene-village','scene-mgoun','scene-lake','scene-dunes','scene-camels','scene-camp','scene-kasbah','scene-cedar'].forEach(n => { %><img src="/img/<%= n %>.svg" data-pick="/img/<%= n %>.svg" alt=""><% }) %></div></details>
+  </div>
+  <div class="panel"><h2>Details</h2>
+    <label>Category<select name="category"><% [['trek','Trek (mountains)'],['sahara','Sahara / desert'],['combo','Mountains + desert']].forEach(([v, l]) => { %><option value="<%= v %>" <%= tour.category === v ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+    <label>Duration (days)<input type="number" name="duration_days" value="<%= tour.duration_days || 1 %>" min="1"></label>
+    <label>Difficulty<input name="difficulty" value="<%= tour.difficulty || 'Moderate' %>"></label>
+    <label>Max altitude<input name="max_altitude" value="<%= tour.max_altitude || '' %>"></label>
+    <label>Start point<input name="start_point" value="<%= tour.start_point || '' %>"></label>
+    <label>Group size<input name="group_size" value="<%= tour.group_size || '' %>"></label>
+    <label>Season<input name="season" value="<%= tour.season || '' %>"></label>
+    <label>Sort order<input type="number" name="sort" value="<%= tour.sort || 0 %>"></label>
+  </div>
+</div>
+</form>
+<% if (tour.id) { %><div class="danger">
+  <form method="post" action="/admin/tours/<%= tour.id %>/duplicate"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm">Duplicate</button></form>
+  <form method="post" action="/admin/tours/<%= tour.id %>/delete" onsubmit="return confirm('Delete this tour permanently?')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">Delete tour</button></form></div><% } %>
+<%- include('_bottom') %>

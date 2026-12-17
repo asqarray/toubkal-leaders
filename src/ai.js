@@ -1,0 +1,164 @@
+// DeepSeek AI integration (OpenAI-compatible API). Every function has a non-AI
+// fallback so the site keeps working if the key is missing or the API is down.
+const { db, getSettings, parseTour } = require('./db');
+
+function aiConfig() {
+  const s = getSettings();
+  return {
+    key: process.env.DEEPSEEK_API_KEY || s.deepseek_api_key || '',
+    model: s.deepseek_model || 'deepseek-chat',
+    base: (s.deepseek_base_url || 'https://api.deepseek.com').replace(/\/$/, ''),
+    enabled: s.ai_enabled !== '0',
+    s,
+  };
+}
+function aiAvailable() { const c = aiConfig(); return !!(c.key && c.enabled); }
+
+async function complete(messages, { temperature = 0.7, max_tokens = 900, json = false, timeoutMs = 45000 } = {}) {
+  const c = aiConfig();
+  if (!c.key) throw new Error('DeepSeek API key is not set (Admin → Settings → AI).');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const body = { model: c.model, messages, temperature, max_tokens };
+    if (json) body.response_format = { type: 'json_object' };
+    const res = await fetch(`${c.base}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${c.key}` },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      const t = await res.text();
+      throw new Error(`DeepSeek API error ${res.status}: ${t.slice(0, 300)}`);
+    }
+    const data = await res.json();
+    return (data.choices?.[0]?.message?.content || '').trim();
+  } finally { clearTimeout(timer); }
+}
+
+function parseJSON(text) {
+  try { return JSON.parse(text); } catch {}
+  const m = text.match(/\{[\s\S]*\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch {} }
+  throw new Error('AI returned invalid JSON');
+}
+
+// Compact catalogue the assistant can quote from (prices always come from the DB).
+function catalogueContext() {
+  const tours = db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort, id').all().map(parseTour);
+  return tours.map(t =>
+    `- ${t.title} [${t.category}] ${t.duration_days} day(s), ${t.difficulty}, from €${t.price_eur} per person` +
+    `${t.max_altitude ? `, max altitude ${t.max_altitude}` : ''}. ${t.summary || ''} URL: /tours/${t.slug}`
+  ).join('\n');
+}
+
+function companyContext(s) {
+  return `Company: ${s.site_name || 'Toubkal Leaders'} — licensed local Amazigh (Berber) mountain guides based in Imlil, High Atlas, Morocco.
+Phone/WhatsApp: ${s.phone || ''} | Email: ${s.email || ''}
+Booking: guests book online; they receive an email with the bank transfer (IBAN) details to pay a ${s.deposit_percent || 30}% deposit; the balance is paid in cash on arrival.
+Cancellation: ${s.cancellation_policy || 'Deposit refundable up to 30 days before departure.'}`;
+}
+
+// ---- 1. Website chat assistant ---------------------------------------------
+async function chatReply(conversationId) {
+  const c = aiConfig();
+  const s = c.s;
+  const history = db.prepare('SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 20')
+    .all(conversationId).reverse();
+  const system = `You are "Amnay", the friendly AI travel assistant of ${s.site_name || 'Toubkal Leaders'}.
+${s.ai_persona || 'Warm, concise, knowledgeable about the High Atlas, Mount Toubkal and the Moroccan Sahara. Proud of Amazigh culture.'}
+${companyContext(s)}
+
+Tours (only recommend these, quote these prices exactly, never invent prices or availability):
+${catalogueContext()}
+
+Rules:
+- Answer in the language the guest writes in. Keep answers under 120 words unless asked for detail.
+- Use short paragraphs or bullet points. Link tours as markdown links using the URL given.
+- To book, guide them to the "Book now" form on the tour page. Never ask for card details.
+- If the guest wants a human, is unhappy, or asks something you cannot answer confidently, say a member of the team will reply shortly and end your message with the exact token [HANDOFF].
+- Never share bank details in chat; they are sent automatically by email after booking.`;
+  const msgs = [{ role: 'system', content: system }];
+  for (const m of history) {
+    if (m.role === 'user') msgs.push({ role: 'user', content: m.content });
+    else if (m.role === 'assistant' || m.role === 'admin') msgs.push({ role: 'assistant', content: m.content });
+  }
+  const text = await complete(msgs, { temperature: 0.6, max_tokens: 500 });
+  const handoff = text.includes('[HANDOFF]');
+  return { text: text.replace('[HANDOFF]', '').trim(), handoff };
+}
+
+// ---- 2. Personalised paragraph for the booking confirmation email ----------
+async function bookingNote(booking, tour) {
+  const s = getSettings();
+  const prompt = `Write a warm 2–3 sentence personal welcome paragraph (plain text, no greeting line, no sign-off) for a guest who just booked.
+Guest: ${booking.name} from ${booking.country || 'abroad'}. Tour: ${tour ? tour.title : booking.tour_title}, starting ${booking.start_date}, ${booking.people} traveller(s).
+Guest message: "${(booking.message || '').slice(0, 500)}"
+Mention one concrete, useful tip for this specific trip and season (e.g. clothing, acclimatisation, what to expect). Sound like a proud Amazigh mountain guide. Do not mention money or bank details. Language: ${s.email_language || 'English'}.`;
+  return complete([{ role: 'user', content: prompt }], { temperature: 0.8, max_tokens: 250, timeoutMs: 20000 });
+}
+
+// ---- 3. Blog post generator -----------------------------------------------
+async function generatePost(keyword, notes = '') {
+  const s = getSettings();
+  const prompt = `You are an SEO travel writer for ${s.site_name || 'Toubkal Leaders'}, a local Amazigh trekking & Sahara tour company in Imlil, Morocco.
+Write a complete, accurate, helpful blog post targeting the primary keyword: "${keyword}".
+${notes ? `Editor notes: ${notes}` : ''}
+Requirements: 900–1300 words, markdown body using ## and ### headings, the keyword in the title, first paragraph and one H2; include a short FAQ section (3–4 questions as ### headings); natural internal links to relevant tours from this list where it fits:
+${catalogueContext()}
+End with a short call to action to contact or book with us. Facts must be correct (Toubkal 4,167 m; licensed guide mandatory on Toubkal since 2019; Imlil ~1,740 m; refuge ~3,207 m).
+Return ONLY JSON: {"title":"","slug":"","excerpt":"(max 160 chars)","meta_title":"(max 60 chars)","meta_description":"(max 155 chars)","category":"Toubkal|Atlas Mountains|Sahara|Amazigh Culture|Travel Tips","tags":"comma,separated","content":"markdown"}`;
+  const text = await complete([{ role: 'user', content: prompt }], { temperature: 0.7, max_tokens: 3500, json: true, timeoutMs: 120000 });
+  return parseJSON(text);
+}
+
+// ---- 4. Generic writing helper for the admin (rewrite, translate, describe)
+async function rewrite(text, instruction) {
+  const s = getSettings();
+  return complete([
+    { role: 'system', content: `You are the in-house copywriter of ${s.site_name || 'Toubkal Leaders'}, an Amazigh-owned trekking & Sahara tour company. Write vivid, accurate, SEO-friendly copy. Return only the requested text, no commentary.` },
+    { role: 'user', content: `${instruction}\n\n---\n${text}` },
+  ], { temperature: 0.7, max_tokens: 2000, timeoutMs: 90000 });
+}
+
+// ---- 5. Draft a reply for the admin inbox ----------------------------------
+async function draftAdminReply(conversationId) {
+  const s = getSettings();
+  const conv = db.prepare('SELECT * FROM conversations WHERE id = ?').get(conversationId);
+  const history = db.prepare('SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id').all(conversationId);
+  const transcript = history.map(m => `${m.role === 'user' ? 'GUEST' : 'US'}: ${m.content}`).join('\n');
+  return complete([
+    { role: 'system', content: `You draft replies for the human team of ${s.site_name || 'Toubkal Leaders'}.\n${companyContext(s)}\nTours:\n${catalogueContext()}` },
+    { role: 'user', content: `Guest: ${conv?.name || 'unknown'} <${conv?.email || ''}>\nConversation:\n${transcript}\n\nDraft the next reply from our team: friendly, precise, in the guest's language, under 150 words. Return only the reply text.` },
+  ], { temperature: 0.6, max_tokens: 500 });
+}
+
+// ---- 6. AI trip planner on the homepage ------------------------------------
+async function planTrip({ days, month, interests, level, people }) {
+  const prompt = `A traveller wants a Morocco trip. Days available: ${days || '?'}; month: ${month || '?'}; travellers: ${people || '?'}; fitness: ${level || '?'}; interests: ${interests || '?'}.
+From ONLY these tours, recommend the best 1–3 (or a combination fitting the days):
+${catalogueContext()}
+Return ONLY JSON: {"intro":"1-2 sentences","picks":[{"slug":"tour-slug","why":"one sentence"}],"tips":["season/packing tip","..."]}`;
+  const text = await complete([{ role: 'user', content: prompt }], { temperature: 0.5, max_tokens: 700, json: true, timeoutMs: 40000 });
+  return parseJSON(text);
+}
+
+// Rule-based fallback planner when AI is not configured.
+function planTripFallback({ days, interests = '', level }) {
+  const tours = db.prepare('SELECT * FROM tours WHERE published = 1').all().map(parseTour);
+  const d = parseInt(days, 10) || 3;
+  const wantsDesert = /desert|sahara|camel|dune|star/i.test(interests);
+  const wantsMountain = /mountain|toubkal|summit|trek|hik|atlas|village/i.test(interests) || !wantsDesert;
+  let pool = tours.filter(t =>
+    (wantsDesert && t.category === 'sahara') || (wantsMountain && t.category === 'trek') || (wantsDesert && wantsMountain && t.category === 'combo'));
+  if (/easy|beginner|family/i.test(level || '')) pool = pool.filter(t => !/hard|challenging/i.test(t.difficulty));
+  pool.sort((a, b) => (Math.abs(a.duration_days - d) - b.featured * 0.6) - (Math.abs(b.duration_days - d) - a.featured * 0.6));
+  return {
+    intro: `Here are our best matches for ${d} day(s)${wantsDesert && wantsMountain ? ' of mountains and desert' : wantsDesert ? ' in the Sahara' : ' in the High Atlas'}.`,
+    picks: pool.slice(0, 3).map(t => ({ slug: t.slug, why: t.summary })),
+    tips: ['Spring (April–June) and autumn (September–October) offer the best trekking weather.', 'Bring layers: nights are cold in both the mountains and the desert.'],
+  };
+}
+
+module.exports = { aiAvailable, complete, chatReply, bookingNote, generatePost, rewrite, draftAdminReply, planTrip, planTripFallback };

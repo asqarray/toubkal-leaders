@@ -1,0 +1,77 @@
+# ⵣ Toubkal Leaders
+
+An AI-powered website for Mount Toubkal treks and Sahara tours, with a complete admin panel. The design is built around Amazigh identity: Tifinagh script, rug patterns, and the indigo, saffron and terracotta palette.
+
+## What's inside
+
+**Public website**
+- An animated "two worlds" hero (Atlas mountains ⇄ Sahara) with parallax, floating Tifinagh letters and a scroll-reveal animation.
+- 14 tours (8 treks, 5 Sahara tours, 1 combined), each with a day-by-day itinerary, altitude profile, inclusions and an online booking form.
+- **Booking → automatic email.** The guest gets an email with the deposit amount and your **IBAN, SWIFT and payment reference**, plus a personal note written by AI. You get notified too.
+- A **journal with 26 SEO articles**, each targeting a researched keyword (see `docs/keyword-analysis.md`).
+- **Amnay, the AI chat assistant (DeepSeek).** It answers questions using your real tours and prices and hands over to a human when needed.
+- An **AI trip planner** on the homepage.
+- A WhatsApp button, contact form, sitemap, schema.org data and Open Graph cards.
+
+**Admin panel** (`/admin`)
+- **Inbox:** every chat, contact message and booking in one place. Reply live in the website chat and/or by email, get an AI draft reply, or switch a chat between AI autopilot and human mode.
+- **Bookings:** change status (awaiting deposit → deposit received → confirmed) with an automatic email to the guest, edit amounts, re-send the deposit email, and preview it.
+- **Tours & prices:** edit all prices in one table, or open a tour to edit text, itinerary, pictures and SEO. AI buttons write, improve and translate (to French) and fill SEO fields.
+- **Blog:** markdown editor with live SEO score. The **AI article writer** creates a full post from a keyword.
+- **SEO & keywords:** the keyword plan, showing which keywords are covered, with a "Write with AI" button for each gap.
+- **Pictures:** drag-and-drop upload and a media library.
+- **Reviews:** manage the testimonials shown on the site.
+- **Settings:** company info, bank/IBAN and deposit %, SMTP email, DeepSeek key and AI personality, password.
+- A **dashboard AI assistant** for social posts, pricing ideas, translations and so on.
+
+## Run it
+
+Requires **Node.js 22.5+** (it uses the built-in SQLite, so there's nothing to compile).
+
+```bash
+npm install
+cp .env.example .env      # optional — everything is also editable in the admin
+npm start                 # http://localhost:3000  ·  admin: http://localhost:3000/admin
+```
+
+On first start an admin account is created. If you didn't set `ADMIN_PASSWORD`, the generated password is printed in the console and saved to `data/ADMIN_PASSWORD.txt`. Log in, change it in Settings, then delete that file.
+
+### First things to do in the admin
+1. **Settings → Bank & deposit:** your IBAN, SWIFT, account holder and deposit %.
+2. **Settings → Email (SMTP):** until this is set, emails are saved to `data/outbox/` and not sent.
+3. **Settings → AI:** paste your DeepSeek API key and click *Test AI connection*.
+4. **Settings → Company:** phone, WhatsApp, email and public site URL.
+5. **Pictures:** upload your real photos, then set them on each tour.
+6. **Reviews / About:** add your real reviews and team.
+
+## Deploying
+
+Any host that runs Node 22+ with a **persistent disk** will work (a VPS with PM2/nginx, Railway, Render, Fly.io…). Keep these folders on persistent storage:
+- `data/` — the database, session secret and outbox
+- `uploads/` — your photos
+
+Example on a VPS:
+```bash
+npm install --omit=dev
+NODE_ENV=production pm2 start server.js --name toubkal-leaders
+```
+Put it behind HTTPS (nginx + Let's Encrypt, or your host's TLS). `NODE_ENV=production` makes the login cookie HTTPS-only.
+
+Back up `data/toubkal-leaders.db` and `uploads/` regularly.
+
+## Project layout
+```
+server.js              Express app
+src/db.js              SQLite schema & helpers
+src/ai.js              DeepSeek integration (chat, planner, emails, writer) + fallbacks
+src/mailer.js          Booking/IBAN email, notifications, replies
+src/routes/            public.js · api.js (chat, planner) · admin.js
+seed/                  starting tours, 26 blog posts, keyword map
+views/                 EJS templates (public + admin)
+public/                CSS, JS, SVG art (regenerate with `npm run art`)
+docs/keyword-analysis.md
+```
+
+## Notes
+- The AI never invents prices: it only sees what's in the database. Without a DeepSeek key, the site still works: chat messages go to your inbox and the planner uses built-in rules.
+- Facts in the seeded content (altitudes, guide rules, distances) were written carefully, but please review the tours and prices to match exactly what you offer.

@@ -1,0 +1,20 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<section class="page-hero" style="background-image:url(<%= category === 'sahara' ? '/img/scene-camels.svg' : category === 'combo' ? '/img/scene-kasbah.svg' : '/img/scene-toubkal.svg' %>)">
+  <div class="container"><div class="crumbs"><a href="/">Home</a> / <%= meta.h1 %></div>
+    <span class="eyebrow" style="color:var(--saffron-2)"><%= tours.length %> journeys</span><h1><%= meta.h1 %></h1><p class="lead"><%= meta.intro %></p></div>
+</section>
+<div class="band"></div>
+<section class="section">
+  <div class="container">
+    <div class="filters">
+      <a href="/tours" class="<%= !category ? 'on' : '' %>">All</a><a href="/treks" class="<%= category === 'trek' ? 'on' : '' %>">⛰ Treks</a>
+      <a href="/sahara-tours" class="<%= category === 'sahara' ? 'on' : '' %>">☀ Sahara</a><a href="/mountains-and-sahara" class="<%= category === 'combo' ? 'on' : '' %>">⛰+☀ Combined</a>
+    </div>
+    <div class="grid c3 stagger"><% tours.forEach(t => { %><%- include('partials/tour-card', { t }) %><% }) %></div>
+    <% if (!tours.length) { %><p>New journeys coming soon. <a href="/contact">Ask us for a custom trip.</a></p><% } %>
+    <div class="cta reveal" style="margin-top:60px"><h2>Want something tailor-made?</h2><p>Private dates, family pace, a honeymoon in the dunes, or Toubkal + M'Goun in one trip — tell us and we'll design it.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn gold" href="#" data-open-chat>Ask the AI guide</a><a class="btn ghost" href="/contact">Contact a human</a></div></div>
+  </div>
+</section>
+<%- include('partials/footer') %>

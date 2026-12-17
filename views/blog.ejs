@@ -1,0 +1,16 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<section class="page-hero" style="background-image:url(/img/scene-village.svg)">
+  <div class="container"><div class="crumbs"><a href="/">Home</a> / Journal</div><span class="eyebrow" style="color:var(--saffron-2)"><%= posts.length %> articles</span>
+    <h1><%= cat ? cat : 'The Toubkal Leaders Journal' %></h1><p class="lead">Practical guides to Mount Toubkal, the High Atlas and the Sahara — plus stories of Amazigh culture, written by the guides who live it.</p></div>
+</section>
+<div class="band"></div>
+<section class="section">
+  <div class="container">
+    <form class="search" action="/blog"><input name="q" value="<%= q %>" placeholder="Search: Toubkal winter, packing list, Merzouga…" aria-label="Search articles"><button class="btn indigo">Search</button></form>
+    <div class="filters"><a href="/blog" class="<%= !cat ? 'on' : '' %>">All</a><% categories.forEach(c => { %><a href="/blog?category=<%= encodeURIComponent(c.category) %>" class="<%= cat === c.category ? 'on' : '' %>"><%= c.category %> (<%= c.n %>)</a><% }) %></div>
+    <div class="grid c3 stagger"><% posts.forEach(p => { %><%- include('partials/post-card', { p }) %><% }) %></div>
+    <% if (!posts.length) { %><p>No articles found. <a href="/blog">See all</a></p><% } %>
+  </div>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,31 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<section class="page-hero" style="background-image:url(/img/scene-camp.svg)">
+  <div class="container"><div class="crumbs"><a href="/">Home</a> / Contact</div><span class="eyebrow" style="color:var(--saffron-2)">Azul!</span><h1>Talk to a local guide</h1><p class="lead">Questions, custom trips or group bookings — we usually reply within a few hours. For an instant answer, chat with Amnay, our AI guide.</p></div>
+</section>
+<div class="band"></div>
+<section class="section">
+  <div class="container contact-grid">
+    <div class="reveal left">
+      <% if (s.whatsapp) { %><a class="contact-card" href="https://wa.me/<%= s.whatsapp.replace(/\D/g, '') %>" target="_blank" rel="noopener"><span class="ico">💬</span><span><b>WhatsApp</b><br><%= s.phone %></span></a><% } %>
+      <% if (s.phone) { %><a class="contact-card" href="tel:<%= s.phone.replace(/\s/g, '') %>"><span class="ico">📞</span><span><b>Call us</b><br><%= s.phone %></span></a><% } %>
+      <% if (s.email) { %><a class="contact-card" href="mailto:<%= s.email %>"><span class="ico">✉️</span><span><b>Email</b><br><%= s.email %></span></a><% } %>
+      <a class="contact-card" href="#" data-open-chat><span class="ico">ⵣ</span><span><b>Live chat</b><br>AI assistant + human guides</span></a>
+      <div class="contact-card"><span class="ico">📍</span><span><b>Visit us</b><br><%= s.address %></span></div>
+    </div>
+    <div class="reveal right">
+      <% if (sent) { %><div class="alert">Tanmirt! Your message has been sent — we'll reply very soon.</div><% } %>
+      <form method="post" action="/contact" class="book-box" style="position:static">
+        <div class="top"><b style="font-size:1.6rem">Send us a message</b></div>
+        <div style="padding:32px 24px 24px;display:grid;gap:12px">
+          <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="row2"><div class="field"><label>Name</label><input name="name" required></div><div class="field"><label>Email</label><input type="email" name="email" required></div></div>
+          <div class="field"><label>Subject</label><select name="subject"><option>Toubkal trek</option><option>Sahara tour</option><option>Custom / private trip</option><option>Group or school trip</option><option>Other</option></select></div>
+          <div class="field"><label>Message</label><textarea name="message" rows="6" required placeholder="Dates, number of travellers, what you'd love to do…"></textarea></div>
+          <button class="btn" style="justify-content:center">Send message</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+<%- include('partials/footer') %>

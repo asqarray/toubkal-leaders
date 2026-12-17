@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<%- include('partials/header', { solidHeader: true }) %>
+<section class="section" style="padding-top:150px">
+  <div class="container" style="max-width:860px">
+    <div class="center"><div class="big-yaz">ⵣ</div><span class="eyebrow">Azul <%= booking.name.split(' ')[0] %>!</span><h1 style="font-size:2.6rem">Your place is reserved</h1>
+    <p class="lead">Booking <b><%= booking.ref %></b> — <%= booking.tour_title %>, <%= fmtDate(booking.start_date) %>, <%= booking.people %> traveller<%= booking.people > 1 ? 's' : '' %>.
+    We've emailed you the details at <b><%= booking.email %></b> (check your spam folder too).</p></div>
+    <div class="grid c2" style="margin-top:40px;align-items:start">
+      <div class="feature"><h3>Your trip</h3>
+        <p>Total: <b><%= money(booking.total_eur) %></b><br>Deposit (<%= s.deposit_percent || 30 %>%): <b style="color:var(--terra)"><%= money(booking.deposit_eur) %></b><br>Balance on arrival: <b><%= money(booking.total_eur - booking.deposit_eur) %></b></p>
+        <h3 style="margin-top:20px">Next steps</h3>
+        <ol style="color:var(--muted);padding-left:20px"><li>Transfer the deposit within <%= s.deposit_deadline_days || 5 %> days using the reference <b><%= booking.ref %></b>.</li><li>Reply to our email with your transfer receipt.</li><li>We confirm and send your pre-departure pack.</li></ol>
+      </div>
+      <% if (s.iban) { %>
+      <dl class="bank"><h3 style="color:var(--saffron);margin:0">Bank transfer</h3>
+        <% if (s.account_holder) { %><dt>Account holder</dt><dd><%= s.account_holder %></dd><% } %>
+        <% if (s.bank_name) { %><dt>Bank</dt><dd><%= s.bank_name %></dd><% } %>
+        <dt>IBAN</dt><dd><%= s.iban %> <button class="copy" type="button" data-copy="<%= s.iban.replace(/\s/g, '') %>">Copy</button></dd>
+        <% if (s.swift) { %><dt>SWIFT / BIC</dt><dd><%= s.swift %></dd><% } %>
+        <dt>Reference</dt><dd><%= booking.ref %> <button class="copy" type="button" data-copy="<%= booking.ref %>">Copy</button></dd>
+        <dt>Amount</dt><dd class="amount"><%= money(booking.deposit_eur) %></dd>
+      </dl>
+      <% } else { %><div class="bank"><h3 style="color:var(--saffron)">Bank details</h3><p>Our bank details are on their way to your inbox.</p></div><% } %>
+    </div>
+    <p class="center" style="margin-top:40px"><a class="btn indigo" href="/blog">Prepare with our guides</a> <a class="btn ghost" style="color:var(--indigo)" href="#" data-open-chat>Ask a question</a></p>
+  </div>
+</section>
+<%- include('partials/footer') %>

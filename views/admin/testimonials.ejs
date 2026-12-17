@@ -1,0 +1,11 @@
+<%- include('_top', { title: 'Reviews' }) %>
+<h1>Reviews</h1>
+<% items.forEach(t => { %><form method="post" action="/admin/testimonials" class="panel grid2"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= t.id %>">
+  <label>Name<input name="name" value="<%= t.name %>"></label><label>Country<input name="country" value="<%= t.country %>"></label>
+  <label>Tour<input name="tour" value="<%= t.tour %>"></label><label>Rating<input type="number" min="1" max="5" name="rating" value="<%= t.rating %>"></label>
+  <label class="full">Text<textarea name="text" rows="3"><%= t.text %></textarea></label>
+  <div class="row"><label class="inline"><input type="checkbox" name="published" <%= t.published ? 'checked' : '' %>> Published</label><button class="btn sm">Save</button><button class="btn red sm" name="delete" value="<%= t.id %>" onclick="return confirm('Delete?')">Delete</button></div></form><% }) %>
+<form method="post" action="/admin/testimonials" class="panel grid2"><h2 class="full">Add a review</h2><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Name<input name="name" required></label><label>Country<input name="country"></label><label>Tour<input name="tour"></label><label>Rating<input type="number" min="1" max="5" name="rating" value="5"></label>
+  <label class="full">Text<textarea name="text" rows="3" required></textarea></label><button class="btn">Add</button></form>
+<%- include('_bottom') %>

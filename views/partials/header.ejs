@@ -1,0 +1,17 @@
+<header class="site-header <%= typeof solidHeader !== 'undefined' && solidHeader ? 'solid' : '' %>">
+  <div class="container nav">
+    <a class="brand" href="/" aria-label="<%= s.site_name %> home"><img src="/img/logo.svg" alt=""><span><b><%= (s.site_name || 'Toubkal Leaders').toUpperCase() %></b><small>ⵜⵓⴱⴽⴰⵍ · Treks &amp; Sahara</small></span></a>
+    <ul class="menu">
+      <li><a href="/treks" class="<%= reqPath.startsWith('/treks') ? 'active' : '' %>">Treks ▾</a>
+        <div class="dd"><% navTours.filter(t => t.category === 'trek').forEach(t => { %><a href="/tours/<%= t.slug %>"><%= t.title.replace(/ – \d+ Days?/, '') %> <span><%= t.duration_days %>d</span></a><% }) %></div></li>
+      <li><a href="/sahara-tours" class="<%= reqPath.startsWith('/sahara') ? 'active' : '' %>">Sahara ▾</a>
+        <div class="dd"><% navTours.filter(t => t.category === 'sahara').forEach(t => { %><a href="/tours/<%= t.slug %>"><%= t.title.replace(/ – \d+ Days?/, '') %> <span><%= t.duration_days %>d</span></a><% }) %></div></li>
+      <li><a href="/mountains-and-sahara" class="<%= reqPath.startsWith('/mountains') ? 'active' : '' %>">Mountains + Desert</a></li>
+      <li><a href="/blog" class="<%= reqPath.startsWith('/blog') ? 'active' : '' %>">Journal</a></li>
+      <li><a href="/about" class="<%= reqPath === '/about' ? 'active' : '' %>">About</a></li>
+      <li><a href="/contact" class="<%= reqPath === '/contact' ? 'active' : '' %>">Contact</a></li>
+    </ul>
+    <div class="nav-cta"><a class="btn gold sm" href="/tours">Book a trip</a><button class="burger" aria-label="Menu">☰</button></div>
+  </div>
+</header>
+<main id="main">

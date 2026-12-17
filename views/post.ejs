@@ -1,0 +1,30 @@
+<%
+const jsonld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.title, description: post.meta_description || post.excerpt,
+  image: baseUrl + (post.image || '/img/scene-toubkal.svg'), datePublished: post.published_at, dateModified: post.updated_at,
+  author: { '@type': 'Organization', name: s.site_name }, publisher: { '@type': 'Organization', name: s.site_name, logo: { '@type': 'ImageObject', url: baseUrl + '/img/logo.svg' } },
+  mainEntityOfPage: baseUrl + '/blog/' + post.slug, keywords: post.tags };
+%>
+<%- include('partials/head', { jsonld }) %>
+<%- include('partials/header') %>
+<section class="page-hero" style="background-image:url(<%= post.image || '/img/scene-toubkal.svg' %>)">
+  <div class="container"><div class="crumbs"><a href="/">Home</a> / <a href="/blog">Journal</a> / <a href="/blog?category=<%= encodeURIComponent(post.category) %>"><%= post.category %></a></div>
+    <h1 style="font-size:clamp(2rem,4.4vw,3.6rem)"><%= post.title %></h1>
+    <div class="post-head"><span>📅 <%= fmtDate(post.published_at) %></span><span>⏱ <%= readMins %> min read</span><span>✍️ <%= s.site_name %> guides</span></div></div>
+</section>
+<div class="band"></div>
+<section class="section" style="padding-top:50px">
+  <div class="container blog-layout">
+    <article class="prose">
+      <p class="lead" style="font-size:1.2rem"><%= post.excerpt %></p>
+      <%- html %>
+      <div class="cta" style="margin-top:50px"><h2 style="font-size:2rem">Plan it with locals</h2><p>Our Amazigh guides answer every question — or ask Amnay, our AI assistant, right now.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn gold" href="/tours" style="text-decoration:none">See our journeys</a><a class="btn ghost" href="#" data-open-chat style="text-decoration:none">Ask a question</a></div></div>
+    </article>
+    <aside>
+      <% if (toc.length > 2) { %><nav class="toc"><h4>In this article</h4><ol><% toc.forEach(h => { %><li><a href="#"><%= h %></a></li><% }) %></ol></nav><% } %>
+      <% suggested.forEach(t => { %><div class="side-card"><h4><%= t.title %></h4><p style="font-size:.92rem"><%= t.summary %></p><p><b style="color:var(--saffron)">from <%= money(t.price_eur) %></b></p><a class="btn gold sm" href="/tours/<%= t.slug %>">View trip</a></div><% }) %>
+    </aside>
+  </div>
+</section>
+<% if (related.length) { %><section class="section paper"><div class="container"><h2>Keep reading</h2><div class="grid c3 stagger"><% related.forEach(p => { %><%- include('partials/post-card', { p }) %><% }) %></div></div></section><% } %>
+<%- include('partials/footer', { showProgress: true }) %>

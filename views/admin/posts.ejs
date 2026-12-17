@@ -1,0 +1,6 @@
+<%- include('_top', { title: 'Blog' }) %>
+<h1>Blog <span><a class="btn" href="/admin/posts/new">+ New post</a> <a class="btn gold" href="/admin/posts/new#ai">✦ Generate with AI</a></span></h1>
+<div class="panel"><table class="list"><thead><tr><th>Title</th><th>Target keyword</th><th>Category</th><th>Words</th><th>Date</th><th>Status</th></tr></thead><tbody>
+<% posts.forEach(p => { %><tr><td><a href="/admin/posts/<%= p.id %>"><b><%= p.title %></b></a><br><small><a href="/blog/<%= p.slug %>" target="_blank">/blog/<%= p.slug %> ↗</a></small></td><td><small><%= p.keyword %></small></td><td><span class="tag"><%= p.category %></span></td><td><%= Math.round((p.len || 0) / 5.8) %></td><td><small><%= String(p.published_at).slice(0, 10) %></small></td><td><%= p.published ? '🟢' : '⚪' %></td></tr><% }) %>
+</tbody></table></div>
+<%- include('_bottom') %>

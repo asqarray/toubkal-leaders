@@ -1,0 +1,26 @@
+<%- include('_top', { title: booking.ref }) %>
+<h1>Booking <%= booking.ref %> <span class="st <%= booking.status %>"><%= booking.status.replace('_', ' ') %></span></h1>
+<% if (msg === 'saved') { %><div class="flash">Saved ✓</div><% } else if (msg === 'sent') { %><div class="flash">Deposit email sent ✓</div><% } else if (msg === 'error') { %><div class="flash err">Email failed: <%= booking.email_error %></div><% } %>
+<div class="cols">
+<div>
+  <div class="panel"><h2>Guest</h2><p><b><%= booking.name %></b><br>✉️ <a href="mailto:<%= booking.email %>"><%= booking.email %></a><br>📞 <%= booking.phone || '—' %> <% if (booking.phone) { %>· <a href="https://wa.me/<%= booking.phone.replace(/\D/g, '') %>" target="_blank">WhatsApp ↗</a><% } %><br>🌍 <%= booking.country || '—' %></p>
+    <% if (booking.message) { %><blockquote><%= booking.message %></blockquote><% } %>
+    <% if (booking.conversation_id) { %><a class="btn sm" href="/admin/inbox/<%= booking.conversation_id %>">💬 Open conversation</a><% } %></div>
+  <form method="post" action="/admin/bookings/<%= booking.id %>" class="panel"><h2>Manage</h2><input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid2"><label>Status<select name="status"><% STATUSES.forEach(x => { %><option value="<%= x %>" <%= booking.status === x ? 'selected' : '' %>><%= x.replace('_', ' ') %></option><% }) %></select></label>
+    <label>Start date<input type="date" name="start_date" value="<%= booking.start_date %>"></label>
+    <label>Travellers<input type="number" name="people" value="<%= booking.people %>"></label>
+    <label>Total €<input type="number" step="0.01" name="total_eur" value="<%= booking.total_eur %>"></label>
+    <label>Deposit €<input type="number" step="0.01" name="deposit_eur" value="<%= booking.deposit_eur %>"></label></div>
+    <label>Internal notes<textarea name="admin_notes" rows="3"><%= booking.admin_notes || '' %></textarea></label>
+    <label class="inline"><input type="checkbox" name="notify" checked> Email the guest when status changes (deposit received / confirmed / cancelled)</label>
+    <button class="btn">Save</button></form>
+  <div class="danger">
+    <form method="post" action="/admin/bookings/<%= booking.id %>/resend"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn gold sm">↻ Re-send deposit email</button></form>
+    <form method="post" action="/admin/bookings/<%= booking.id %>/delete" onsubmit="return confirm('Delete booking?')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn red sm">Delete</button></form></div>
+</div>
+<div class="panel"><h2>Deposit email <small class="muted"><%= booking.email_sent ? '✅ sent' : booking.email_error ? '⚠️ ' + booking.email_error : '⏳ pending' %></small></h2>
+  <p class="muted">This is the email the guest received, with the AI-personalised note and your bank details from Settings.</p>
+  <iframe class="email-frame" srcdoc="<%= emailPreview %>"></iframe></div>
+</div>
+<%- include('_bottom') %>

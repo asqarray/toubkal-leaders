@@ -1,0 +1,399 @@
+// Admin panel: content, prices, pictures, bookings, inbox and settings — with AI helpers.
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
+const multer = require('multer');
+const { marked } = require('marked');
+const { db, parseTour, getSettings, setSetting, slugify, JSON_FIELDS } = require('../db');
+const ai = require('../ai');
+const mailer = require('../mailer');
+const { addMessage } = require('../chat');
+const { KEYWORDS } = require('../../seed/keywords');
+
+const router = express.Router();
+const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, '');
+      cb(null, `${Date.now()}-${slugify(path.basename(file.originalname, ext)).slice(0, 40)}${ext}`);
+    },
+  }),
+  limits: { fileSize: 12 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, /^image\/(jpeg|png|webp|gif|avif|svg\+xml)$/.test(file.mimetype)),
+});
+
+// ---------------------------------------------------------------- auth + csrf
+router.use((req, res, next) => {
+  if (!req.session.csrf) req.session.csrf = crypto.randomBytes(16).toString('hex');
+  res.locals.csrf = req.session.csrf;
+  res.locals.admin = req.session.admin || null;
+  res.locals.aiOn = ai.aiAvailable();
+  res.locals.path = req.path;
+  if (req.method === 'POST') {
+    const token = req.body?._csrf || req.get('x-csrf-token') || req.query._csrf;
+    if (token !== req.session.csrf) return res.status(403).send('Invalid form token — reload the page and try again.');
+  }
+  next();
+});
+
+router.get('/login', (req, res) => res.render('admin/login', { error: null }));
+const loginAttempts = new Map();
+router.post('/login', (req, res) => {
+  const ip = req.ip;
+  const rec = loginAttempts.get(ip) || { n: 0, t: Date.now() };
+  if (Date.now() - rec.t > 15 * 60e3) { rec.n = 0; rec.t = Date.now(); }
+  if (rec.n >= 10) return res.status(429).render('admin/login', { error: 'Too many attempts. Try again in 15 minutes.' });
+  const user = db.prepare('SELECT * FROM admins WHERE username = ?').get(String(req.body.username || ''));
+  if (!user || !bcrypt.compareSync(String(req.body.password || ''), user.password_hash)) {
+    rec.n++; loginAttempts.set(ip, rec);
+    return res.status(401).render('admin/login', { error: 'Wrong username or password.' });
+  }
+  loginAttempts.delete(ip);
+  req.session.admin = { id: user.id, username: user.username };
+  res.redirect('/admin');
+});
+router.post('/logout', (req, res) => { req.session = null; res.redirect('/admin/login'); });
+
+router.use((req, res, next) => {
+  if (!req.session.admin) return res.redirect('/admin/login');
+  res.locals.unread = db.prepare("SELECT COUNT(*) n FROM conversations WHERE unread > 0 AND status = 'open'").get().n;
+  res.locals.pendingBookings = db.prepare("SELECT COUNT(*) n FROM bookings WHERE status = 'awaiting_deposit'").get().n;
+  next();
+});
+
+// ---------------------------------------------------------------- dashboard
+router.get('/', (req, res) => {
+  const stats = {
+    tours: db.prepare('SELECT COUNT(*) n FROM tours').get().n,
+    posts: db.prepare('SELECT COUNT(*) n FROM posts').get().n,
+    bookings: db.prepare('SELECT COUNT(*) n FROM bookings').get().n,
+    revenue: db.prepare("SELECT COALESCE(SUM(total_eur),0) n FROM bookings WHERE status IN ('deposit_received','confirmed','completed')").get().n,
+    deposits: db.prepare("SELECT COALESCE(SUM(deposit_eur),0) n FROM bookings WHERE status = 'awaiting_deposit'").get().n,
+    chats: db.prepare('SELECT COUNT(*) n FROM conversations').get().n,
+  };
+  const bookings = db.prepare('SELECT * FROM bookings ORDER BY id DESC LIMIT 6').all();
+  const convs = db.prepare("SELECT c.*, (SELECT content FROM messages m WHERE m.conversation_id = c.id AND m.role='user' ORDER BY id DESC LIMIT 1) last FROM conversations c WHERE status='open' ORDER BY updated_at DESC LIMIT 6").all();
+  const s = getSettings();
+  const checklist = [
+    { ok: !!s.iban, label: 'Bank IBAN set (needed for deposit emails)', href: '/admin/settings#bank' },
+    { ok: !!s.smtp_host || !!process.env.SMTP_HOST, label: 'Email (SMTP) configured', href: '/admin/settings#email' },
+    { ok: ai.aiAvailable(), label: 'DeepSeek AI key added', href: '/admin/settings#ai' },
+    { ok: !!s.phone, label: 'Phone / WhatsApp number', href: '/admin/settings#company' },
+    { ok: db.prepare("SELECT COUNT(*) n FROM tours WHERE image LIKE '/uploads/%'").get().n > 0, label: 'Upload your own tour photos', href: '/admin/tours' },
+  ];
+  res.render('admin/dashboard', { stats, bookings, convs, checklist });
+});
+
+// ---------------------------------------------------------------- tours
+router.get('/tours', (req, res) => {
+  const tours = db.prepare('SELECT * FROM tours ORDER BY category, sort, id').all();
+  res.render('admin/tours', { tours, saved: req.query.saved });
+});
+router.post('/tours/prices', (req, res) => {
+  const upd = db.prepare('UPDATE tours SET price_eur = ?, old_price_eur = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+  for (const [k, v] of Object.entries(req.body)) {
+    const m = k.match(/^price_(\d+)$/);
+    if (m) {
+      const old = req.body[`old_${m[1]}`];
+      upd.run(parseFloat(v) || 0, old === '' || old == null ? null : parseFloat(old), parseInt(m[1], 10));
+    }
+  }
+  res.redirect('/admin/tours?saved=1');
+});
+router.get('/tours/new', (req, res) => res.render('admin/tour-edit', { tour: parseTour({ id: null, category: 'trek', published: 1 }), media: mediaList() }));
+router.get('/tours/:id', (req, res, next) => {
+  const tour = parseTour(db.prepare('SELECT * FROM tours WHERE id = ?').get(req.params.id));
+  if (!tour) return next();
+  res.render('admin/tour-edit', { tour, media: mediaList(), saved: req.query.saved });
+});
+router.post('/tours/save', upload.fields([{ name: 'image_file', maxCount: 1 }, { name: 'gallery_files', maxCount: 12 }]), (req, res) => {
+  const b = req.body;
+  const lines = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const itinerary = [];
+  const titles = [].concat(b.it_title || []), texts = [].concat(b.it_text || []);
+  titles.forEach((t, i) => { if (t.trim() || (texts[i] || '').trim()) itinerary.push({ title: t.trim(), text: (texts[i] || '').trim() }); });
+  let image = b.image || '';
+  if (req.files?.image_file?.[0]) image = registerUpload(req.files.image_file[0]);
+  let gallery = lines(b.gallery);
+  for (const f of req.files?.gallery_files || []) gallery.push(registerUpload(f));
+  const data = {
+    title: b.title, slug: slugify(b.slug || b.title), category: b.category, duration_days: parseInt(b.duration_days, 10) || 1,
+    difficulty: b.difficulty, price_eur: parseFloat(b.price_eur) || 0, old_price_eur: b.old_price_eur ? parseFloat(b.old_price_eur) : null,
+    price_note: b.price_note, summary: b.summary, description: b.description,
+    highlights: JSON.stringify(lines(b.highlights)), itinerary: JSON.stringify(itinerary),
+    included: JSON.stringify(lines(b.included)), excluded: JSON.stringify(lines(b.excluded)),
+    image, gallery: JSON.stringify(gallery), max_altitude: b.max_altitude, start_point: b.start_point,
+    group_size: b.group_size, season: b.season, featured: b.featured ? 1 : 0, published: b.published ? 1 : 0,
+    sort: parseInt(b.sort, 10) || 0, meta_title: b.meta_title, meta_description: b.meta_description, keywords: b.keywords,
+  };
+  const cols = Object.keys(data);
+  let id = parseInt(b.id, 10);
+  try {
+    if (id) {
+      db.prepare(`UPDATE tours SET ${cols.map(c => `${c} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(...cols.map(c => data[c] ?? null), id);
+    } else {
+      id = Number(db.prepare(`INSERT INTO tours(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`).run(...cols.map(c => data[c] ?? null)).lastInsertRowid);
+    }
+  } catch (e) {
+    if (/UNIQUE/.test(e.message)) return res.status(400).send('Another tour already uses this URL slug. Go back and change it.');
+    throw e;
+  }
+  res.redirect(`/admin/tours/${id}?saved=1`);
+});
+router.post('/tours/:id/duplicate', (req, res) => {
+  const t = db.prepare('SELECT * FROM tours WHERE id = ?').get(req.params.id);
+  if (!t) return res.redirect('/admin/tours');
+  delete t.id; delete t.created_at; delete t.updated_at;
+  t.slug = `${t.slug}-copy-${Date.now() % 10000}`; t.title += ' (copy)'; t.published = 0;
+  const cols = Object.keys(t);
+  const id = db.prepare(`INSERT INTO tours(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`).run(...cols.map(c => t[c])).lastInsertRowid;
+  res.redirect(`/admin/tours/${id}`);
+});
+router.post('/tours/:id/delete', (req, res) => { db.prepare('DELETE FROM tours WHERE id = ?').run(req.params.id); res.redirect('/admin/tours'); });
+
+// ---------------------------------------------------------------- blog
+router.get('/posts', (req, res) => {
+  const posts = db.prepare('SELECT id, slug, title, category, keyword, published, published_at, length(content) len FROM posts ORDER BY published_at DESC').all();
+  res.render('admin/posts', { posts });
+});
+router.get('/posts/new', (req, res) => res.render('admin/post-edit', { post: { id: null, published: 1, category: 'Toubkal', keyword: req.query.keyword || '' }, media: mediaList() }));
+router.get('/posts/:id', (req, res, next) => {
+  const post = db.prepare('SELECT * FROM posts WHERE id = ?').get(req.params.id);
+  if (!post) return next();
+  res.render('admin/post-edit', { post, media: mediaList(), saved: req.query.saved });
+});
+router.post('/posts/save', upload.single('image_file'), (req, res) => {
+  const b = req.body;
+  const image = req.file ? registerUpload(req.file) : b.image;
+  const data = { title: b.title, slug: slugify(b.slug || b.title), excerpt: b.excerpt, content: b.content, image,
+    category: b.category, tags: b.tags, keyword: b.keyword, meta_title: b.meta_title, meta_description: b.meta_description,
+    published: b.published ? 1 : 0, published_at: b.published_at || new Date().toISOString().slice(0, 10) };
+  const cols = Object.keys(data);
+  let id = parseInt(b.id, 10);
+  try {
+    if (id) db.prepare(`UPDATE posts SET ${cols.map(c => `${c} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(...cols.map(c => data[c] ?? null), id);
+    else id = Number(db.prepare(`INSERT INTO posts(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`).run(...cols.map(c => data[c] ?? null)).lastInsertRowid);
+  } catch (e) {
+    if (/UNIQUE/.test(e.message)) return res.status(400).send('Another post already uses this URL slug. Go back and change it.');
+    throw e;
+  }
+  res.redirect(`/admin/posts/${id}?saved=1`);
+});
+router.post('/posts/:id/delete', (req, res) => { db.prepare('DELETE FROM posts WHERE id = ?').run(req.params.id); res.redirect('/admin/posts'); });
+
+// ---------------------------------------------------------------- keywords / SEO
+router.get('/seo', (req, res) => {
+  const posts = db.prepare('SELECT id, title, slug, keyword, content, meta_description FROM posts').all();
+  const tours = db.prepare('SELECT id, title, slug, keywords FROM tours').all();
+  const rows = KEYWORDS.map(k => {
+    const kw = k.keyword.toLowerCase();
+    const post = posts.find(p => (p.keyword || '').toLowerCase() === kw) ||
+      posts.find(p => p.title.toLowerCase().includes(kw));
+    const tour = tours.find(t => (t.keywords || '').toLowerCase().includes(kw));
+    return { ...k, post, tour };
+  });
+  const issues = posts.filter(p => !p.meta_description || (p.content || '').length < 2500)
+    .map(p => ({ ...p, why: !p.meta_description ? 'missing meta description' : 'thin content (< ~450 words)' }));
+  res.render('admin/seo', { rows, issues });
+});
+
+// ---------------------------------------------------------------- bookings
+const STATUSES = ['awaiting_deposit', 'deposit_received', 'confirmed', 'completed', 'cancelled'];
+router.get('/bookings', (req, res) => {
+  const st = STATUSES.includes(req.query.status) ? req.query.status : null;
+  const bookings = st ? db.prepare('SELECT * FROM bookings WHERE status = ? ORDER BY id DESC').all(st)
+    : db.prepare('SELECT * FROM bookings ORDER BY id DESC').all();
+  res.render('admin/bookings', { bookings, STATUSES, st });
+});
+router.get('/bookings/:id', (req, res, next) => {
+  const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
+  if (!booking) return next();
+  res.render('admin/booking', { booking, STATUSES, emailPreview: mailer.bookingEmailHtml(booking, getSettings(), booking.ai_note), msg: req.query.msg });
+});
+router.post('/bookings/:id', (req, res) => {
+  const b = req.body;
+  const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
+  if (!booking) return res.redirect('/admin/bookings');
+  const status = STATUSES.includes(b.status) ? b.status : booking.status;
+  db.prepare('UPDATE bookings SET status = ?, admin_notes = ?, start_date = ?, people = ?, total_eur = ?, deposit_eur = ? WHERE id = ?')
+    .run(status, b.admin_notes || '', b.start_date || booking.start_date, parseInt(b.people, 10) || booking.people,
+      parseFloat(b.total_eur) || booking.total_eur, parseFloat(b.deposit_eur) || booking.deposit_eur, booking.id);
+  if (status !== booking.status && booking.conversation_id) addMessage(booking.conversation_id, 'system', `Status changed to ${status}.`);
+  if (b.notify && status !== booking.status) {
+    const texts = {
+      deposit_received: `We have received your deposit for ${booking.tour_title} (${booking.ref}). Your trip is confirmed — we will send final details a few days before departure.`,
+      confirmed: `Your booking ${booking.ref} for ${booking.tour_title} on ${booking.start_date} is confirmed. We can't wait to welcome you!`,
+      cancelled: `Your booking ${booking.ref} for ${booking.tour_title} has been cancelled. If this is unexpected please reply to this email.`,
+    };
+    if (texts[status]) mailer.sendReply(booking.email, booking.name, texts[status]).catch(e => console.error(e));
+  }
+  res.redirect(`/admin/bookings/${booking.id}?msg=saved`);
+});
+router.post('/bookings/:id/resend', async (req, res) => {
+  const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
+  if (!booking) return res.redirect('/admin/bookings');
+  const tour = parseTour(db.prepare('SELECT * FROM tours WHERE id = ?').get(booking.tour_id));
+  await require('./public').processBookingEmail(booking, tour);
+  const after = db.prepare('SELECT email_sent, email_error FROM bookings WHERE id = ?').get(booking.id);
+  res.redirect(`/admin/bookings/${booking.id}?msg=${after.email_sent ? 'sent' : 'error'}`);
+});
+router.post('/bookings/:id/delete', (req, res) => { db.prepare('DELETE FROM bookings WHERE id = ?').run(req.params.id); res.redirect('/admin/bookings'); });
+
+// ---------------------------------------------------------------- inbox
+router.get('/inbox', (req, res) => {
+  const filter = req.query.f || 'open';
+  const convs = db.prepare(`SELECT c.*, (SELECT content FROM messages m WHERE m.conversation_id = c.id AND m.role != 'system' ORDER BY id DESC LIMIT 1) last,
+    (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) n FROM conversations c WHERE status = ? ORDER BY unread > 0 DESC, updated_at DESC LIMIT 200`)
+    .all(filter === 'closed' ? 'closed' : 'open').filter(c => c.n > 1 || c.channel !== 'chat');
+  res.render('admin/inbox', { convs, filter });
+});
+router.get('/inbox/:id', (req, res, next) => {
+  const conv = db.prepare('SELECT * FROM conversations WHERE id = ?').get(req.params.id);
+  if (!conv) return next();
+  db.prepare('UPDATE conversations SET unread = 0 WHERE id = ?').run(conv.id);
+  const messages = db.prepare('SELECT * FROM messages WHERE conversation_id = ? ORDER BY id').all(conv.id);
+  const booking = db.prepare('SELECT * FROM bookings WHERE conversation_id = ?').get(conv.id);
+  res.render('admin/conversation', { conv, messages, booking });
+});
+router.get('/inbox/:id/poll', (req, res) => {
+  const msgs = db.prepare('SELECT * FROM messages WHERE conversation_id = ? AND id > ? ORDER BY id').all(req.params.id, parseInt(req.query.after, 10) || 0);
+  if (msgs.length) db.prepare('UPDATE conversations SET unread = 0 WHERE id = ?').run(req.params.id);
+  res.json({ messages: msgs });
+});
+router.post('/inbox/:id/reply', async (req, res) => {
+  const conv = db.prepare('SELECT * FROM conversations WHERE id = ?').get(req.params.id);
+  if (!conv) return res.status(404).json({ error: 'not found' });
+  const text = String(req.body.content || '').trim();
+  if (!text) return res.status(400).json({ error: 'empty' });
+  addMessage(conv.id, 'admin', text);
+  db.prepare("UPDATE conversations SET mode = 'human', unread = 0 WHERE id = ?").run(conv.id);
+  let emailed = false, emailError = null;
+  if (req.body.email && conv.email) {
+    try { await mailer.sendReply(conv.email, conv.name, text); emailed = true; } catch (e) { emailError = e.message; }
+  }
+  res.json({ ok: true, emailed, emailError });
+});
+router.post('/inbox/:id/mode', (req, res) => {
+  const mode = req.body.mode === 'ai' ? 'ai' : 'human';
+  db.prepare('UPDATE conversations SET mode = ? WHERE id = ?').run(mode, req.params.id);
+  res.redirect(`/admin/inbox/${req.params.id}`);
+});
+router.post('/inbox/:id/status', (req, res) => {
+  db.prepare('UPDATE conversations SET status = ?, unread = 0 WHERE id = ?').run(req.body.status === 'closed' ? 'closed' : 'open', req.params.id);
+  res.redirect('/admin/inbox');
+});
+router.post('/inbox/:id/delete', (req, res) => { db.prepare('DELETE FROM conversations WHERE id = ?').run(req.params.id); res.redirect('/admin/inbox'); });
+
+// ---------------------------------------------------------------- media
+function registerUpload(file) {
+  const url = `/uploads/${file.filename}`;
+  db.prepare('INSERT INTO media(url, original_name) VALUES(?, ?)').run(url, file.originalname);
+  return url;
+}
+function mediaList() { return db.prepare('SELECT * FROM media ORDER BY id DESC LIMIT 200').all(); }
+router.get('/media', (req, res) => {
+  const builtIn = fs.readdirSync(path.join(__dirname, '..', '..', 'public', 'img')).filter(f => /\.(svg|jpe?g|png|webp)$/.test(f)).map(f => `/img/${f}`);
+  res.render('admin/media', { media: mediaList(), builtIn });
+});
+router.post('/media', upload.array('files', 30), (req, res) => {
+  for (const f of req.files || []) registerUpload(f);
+  res.redirect('/admin/media');
+});
+router.post('/media/:id/delete', (req, res) => {
+  const m = db.prepare('SELECT * FROM media WHERE id = ?').get(req.params.id);
+  if (m) {
+    const file = path.join(UPLOAD_DIR, path.basename(m.url));
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+    db.prepare('DELETE FROM media WHERE id = ?').run(m.id);
+  }
+  res.redirect('/admin/media');
+});
+
+// ---------------------------------------------------------------- testimonials
+router.get('/testimonials', (req, res) => res.render('admin/testimonials', { items: db.prepare('SELECT * FROM testimonials ORDER BY sort, id').all() }));
+router.post('/testimonials', (req, res) => {
+  const b = req.body;
+  if (b.delete) db.prepare('DELETE FROM testimonials WHERE id = ?').run(b.delete);
+  else if (b.id) db.prepare('UPDATE testimonials SET name=?, country=?, text=?, rating=?, tour=?, published=? WHERE id=?')
+    .run(b.name, b.country, b.text, parseInt(b.rating, 10) || 5, b.tour, b.published ? 1 : 0, b.id);
+  else if (b.name && b.text) db.prepare('INSERT INTO testimonials(name, country, text, rating, tour) VALUES(?,?,?,?,?)')
+    .run(b.name, b.country, b.text, parseInt(b.rating, 10) || 5, b.tour);
+  res.redirect('/admin/testimonials');
+});
+
+// ---------------------------------------------------------------- settings
+const SECRET_KEYS = ['smtp_pass', 'deepseek_api_key'];
+router.get('/settings', (req, res) => {
+  const s = getSettings();
+  for (const k of SECRET_KEYS) if (s[k]) s[k + '_set'] = true;
+  res.render('admin/settings', { s, msg: req.query.msg });
+});
+router.post('/settings', (req, res) => {
+  const allowed = ['site_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'admin_notify_email', 'mail_from', 'signature_name',
+    'account_holder', 'bank_name', 'iban', 'swift', 'deposit_percent', 'deposit_deadline_days', 'currency', 'cancellation_policy', 'payment_instructions_extra',
+    'smtp_host', 'smtp_port', 'smtp_user', 'smtp_secure', 'deepseek_model', 'deepseek_base_url', 'ai_persona', 'email_language',
+    'instagram', 'facebook', 'tripadvisor', 'youtube', 'tiktok', 'google_analytics_id', 'base_url', 'years_experience', 'happy_travellers'];
+  for (const k of allowed) if (k in req.body) setSetting(k, String(req.body[k]).trim());
+  setSetting('ai_enabled', req.body.ai_enabled ? '1' : '0');
+  for (const k of SECRET_KEYS) if (req.body[k]) setSetting(k, String(req.body[k]).trim());
+  if (req.body.clear_deepseek) setSetting('deepseek_api_key', '');
+  res.redirect('/admin/settings?msg=saved');
+});
+router.post('/settings/password', (req, res) => {
+  const user = db.prepare('SELECT * FROM admins WHERE id = ?').get(req.session.admin.id);
+  if (!bcrypt.compareSync(String(req.body.current || ''), user.password_hash)) return res.redirect('/admin/settings?msg=badpass');
+  if (String(req.body.next || '').length < 8) return res.redirect('/admin/settings?msg=shortpass');
+  db.prepare('UPDATE admins SET password_hash = ? WHERE id = ?').run(bcrypt.hashSync(req.body.next, 10), user.id);
+  res.redirect('/admin/settings?msg=passok');
+});
+router.post('/settings/test-email', async (req, res) => {
+  const s = getSettings();
+  try {
+    const r = await mailer.send({ to: s.admin_notify_email || s.email, subject: 'Test email from Toubkal Leaders', html: '<p>Your email settings work. ⵣ</p>' });
+    res.redirect(`/admin/settings?msg=${r.simulated ? 'simulated' : 'mailok'}`);
+  } catch (e) { res.redirect('/admin/settings?msg=' + encodeURIComponent('Email error: ' + e.message)); }
+});
+router.post('/settings/test-ai', async (req, res) => {
+  try { const t = await ai.complete([{ role: 'user', content: 'Reply with: Azul! AI connected.' }], { max_tokens: 20 }); res.json({ ok: true, text: t }); }
+  catch (e) { res.json({ ok: false, error: e.message }); }
+});
+
+// ---------------------------------------------------------------- AI endpoints (JSON)
+function aiGuard(res) {
+  if (!ai.aiAvailable()) { res.status(400).json({ error: 'Add your DeepSeek API key in Admin → Settings first.' }); return false; }
+  return true;
+}
+router.post('/ai/rewrite', async (req, res) => {
+  if (!aiGuard(res)) return;
+  try { res.json({ text: await ai.rewrite(String(req.body.text || ''), String(req.body.instruction || 'Improve this text.')) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/ai/generate-post', async (req, res) => {
+  if (!aiGuard(res)) return;
+  try { res.json(await ai.generatePost(String(req.body.keyword || ''), String(req.body.notes || ''))); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/ai/draft-reply/:id', async (req, res) => {
+  if (!aiGuard(res)) return;
+  try { res.json({ text: await ai.draftAdminReply(parseInt(req.params.id, 10)) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/ai/ask', async (req, res) => {
+  if (!aiGuard(res)) return;
+  try {
+    const stats = db.prepare("SELECT tour_title, COUNT(*) n, SUM(total_eur) total FROM bookings GROUP BY tour_title ORDER BY n DESC LIMIT 10").all();
+    const text = await ai.rewrite(`Business data (bookings by tour): ${JSON.stringify(stats)}\n\nRequest: ${String(req.body.prompt || '')}`,
+      'You are the business & marketing assistant of this tour company. Answer the request helpfully (social posts, emails, pricing ideas, itinerary ideas, translations...). Use markdown.');
+    res.json({ text, html: marked.parse(text) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.get('/preview-md', (req, res) => res.send(marked.parse(String(req.query.md || ''))));
+router.post('/preview-md', (req, res) => res.send(marked.parse(String(req.body.md || ''))));
+
+module.exports = router;

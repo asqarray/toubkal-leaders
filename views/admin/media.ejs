@@ -1,0 +1,13 @@
+<%- include('_top', { title: 'Pictures' }) %>
+<h1>Pictures</h1>
+<form method="post" action="/admin/media?_csrf=<%= csrf %>" enctype="multipart/form-data" class="panel dropzone" id="dropzone">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <p><b>Drop photos here</b> or choose files (JPG, PNG, WebP — up to 12 MB each). Then use them in tours and blog posts.</p>
+  <input type="file" name="files" accept="image/*" multiple required><button class="btn">Upload</button>
+  <p class="muted">Tip: use landscape photos at least 1600px wide. Compress them (e.g. squoosh.app) for a fast site.</p></form>
+<div class="panel"><h2>Your uploads (<%= media.length %>)</h2><div class="media-grid">
+<% media.forEach(m => { %><figure><img src="<%= m.url %>" alt="" loading="lazy"><figcaption><input readonly value="<%= m.url %>" onclick="this.select()">
+  <form method="post" action="/admin/media/<%= m.id %>/delete" onsubmit="return confirm('Delete picture?')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button>🗑</button></form></figcaption></figure><% }) %>
+</div><% if (!media.length) { %><p class="muted">No uploads yet.</p><% } %></div>
+<div class="panel"><h2>Built-in illustrations</h2><div class="media-grid"><% builtIn.filter(u => u.includes('scene-')).forEach(u => { %><figure><img src="<%= u %>" alt=""><figcaption><input readonly value="<%= u %>" onclick="this.select()"></figcaption></figure><% }) %></div></div>
+<%- include('_bottom') %>

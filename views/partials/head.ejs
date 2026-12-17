@@ -1,0 +1,43 @@
+<%
+  const site = s.site_name || 'Toubkal Leaders';
+  const title = page.title ? `${page.title}${page.title.includes(site) ? '' : ' | ' + site}` : `${site} – Mount Toubkal Treks & Sahara Desert Tours`;
+  const desc = page.description || 'Climb Mount Toubkal, trek the High Atlas and sleep in the Sahara with licensed local Amazigh guides from Imlil. Transparent prices, easy booking, AI travel assistant.';
+  const img = baseUrl + (page.image || '/img/scene-toubkal.svg');
+%>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %></title>
+<meta name="description" content="<%= desc %>">
+<% if (page.keywords) { %><meta name="keywords" content="<%= page.keywords %>"><% } %>
+<% if (page.noindex) { %><meta name="robots" content="noindex"><% } %>
+<link rel="canonical" href="<%= baseUrl + (page.canonical || reqPath) %>">
+<meta property="og:type" content="<%= page.type || 'website' %>">
+<meta property="og:site_name" content="<%= site %>">
+<meta property="og:title" content="<%= title %>">
+<meta property="og:description" content="<%= desc %>">
+<meta property="og:image" content="<%= img %>">
+<meta property="og:url" content="<%= baseUrl + (page.canonical || reqPath) %>">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1d2b5a">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Noto+Sans+Tifinagh&family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css?v=1">
+<script type="application/ld+json"><%- JSON.stringify({
+  '@context': 'https://schema.org', '@type': 'TravelAgency', name: site, url: baseUrl, logo: baseUrl + '/img/logo.svg',
+  telephone: s.phone, email: s.email, address: { '@type': 'PostalAddress', streetAddress: s.address, addressCountry: 'MA' },
+  areaServed: ['High Atlas', 'Mount Toubkal', 'Sahara Desert', 'Morocco'],
+  sameAs: [s.instagram, s.facebook, s.tripadvisor, s.youtube, s.tiktok].filter(Boolean)
+}).replace(/</g, '\\u003c') %></script>
+<% if (typeof jsonld !== 'undefined' && jsonld) { %><script type="application/ld+json"><%- JSON.stringify(jsonld).replace(/</g, '\\u003c') %></script><% } %>
+<% if (s.google_analytics_id) { %>
+<script async src="https://www.googletagmanager.com/gtag/js?id=<%= s.google_analytics_id %>"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','<%= s.google_analytics_id %>');</script>
+<% } %>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="loader"><svg width="90" height="90" viewBox="0 0 64 64"><path d="M32 2 L62 32 L32 62 L2 32 Z" fill="none" stroke="#e9a23b" stroke-width="2"/><path d="M22 16 Q32 24 42 16 M32 20 V44 M22 48 Q32 40 42 48" stroke="#e9a23b" stroke-width="4" fill="none" stroke-linecap="round"/></svg></div>

@@ -1,0 +1,10 @@
+<%- include('_top', { title: 'Inbox' }) %>
+<h1>Inbox</h1>
+<div class="filters"><a href="/admin/inbox" class="<%= filter !== 'closed' ? 'on' : '' %>">Open</a><a href="/admin/inbox?f=closed" class="<%= filter === 'closed' ? 'on' : '' %>">Closed</a></div>
+<div class="panel"><p class="muted">All website chats, contact-form messages and bookings in one place. <b>AI</b> = Amnay answers automatically; <b>Human</b> = waiting for your reply. Replying yourself switches the conversation to Human mode.</p>
+<% convs.forEach(c => { %><a class="conv-row <%= c.unread ? 'unread' : '' %>" href="/admin/inbox/<%= c.id %>">
+  <b><%= c.name || c.email || 'Visitor #' + c.id %></b> <% if (c.email) { %><small><%= c.email %></small><% } %>
+  <span class="tag"><%= c.channel %></span> <span class="tag <%= c.mode %>"><%= c.mode === 'ai' ? 'AI' : 'Human' %></span> <% if (c.unread) { %><span class="tag red"><%= c.unread %> new</span><% } %>
+  <small class="right"><%= String(c.updated_at).slice(0, 16) %></small><br><small><%= (c.last || '').slice(0, 140) %></small></a><% }) %>
+<% if (!convs.length) { %><p class="muted">Nothing here yet.</p><% } %></div>
+<%- include('_bottom') %>

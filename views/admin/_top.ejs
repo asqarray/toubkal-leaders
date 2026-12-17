@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title><%= typeof title !== 'undefined' ? title + ' · ' : '' %>Admin · <%= s.site_name %></title><link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Noto+Sans+Tifinagh&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/admin.css?v=1"><meta name="csrf" content="<%= csrf %>"></head><body>
+<aside class="side">
+  <a class="logo" href="/admin"><img src="/img/logo.svg" alt=""><span><b><%= s.site_name %></b><small>Admin</small></span></a>
+  <nav>
+    <a href="/admin" class="<%= path === '/' ? 'on' : '' %>">◆ Dashboard</a>
+    <a href="/admin/inbox" class="<%= path.startsWith('/inbox') ? 'on' : '' %>">💬 Inbox <% if (unread) { %><i><%= unread %></i><% } %></a>
+    <a href="/admin/bookings" class="<%= path.startsWith('/bookings') ? 'on' : '' %>">📅 Bookings <% if (pendingBookings) { %><i class="gold"><%= pendingBookings %></i><% } %></a>
+    <a href="/admin/tours" class="<%= path.startsWith('/tours') ? 'on' : '' %>">⛰ Tours &amp; prices</a>
+    <a href="/admin/posts" class="<%= path.startsWith('/posts') ? 'on' : '' %>">✍️ Blog</a>
+    <a href="/admin/seo" class="<%= path.startsWith('/seo') ? 'on' : '' %>">📈 SEO &amp; keywords</a>
+    <a href="/admin/media" class="<%= path.startsWith('/media') ? 'on' : '' %>">🖼 Pictures</a>
+    <a href="/admin/testimonials" class="<%= path.startsWith('/testimonials') ? 'on' : '' %>">⭐ Reviews</a>
+    <a href="/admin/settings" class="<%= path.startsWith('/settings') ? 'on' : '' %>">⚙️ Settings</a>
+  </nav>
+  <div class="side-foot"><span class="ai-dot <%= aiOn ? 'on' : '' %>"></span> AI <%= aiOn ? 'connected' : 'off' %><br>
+    <a href="/" target="_blank">View site ↗</a>
+    <form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button>Log out (<%= admin.username %>)</button></form></div>
+</aside>
+<main class="main">

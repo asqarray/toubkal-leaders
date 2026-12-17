@@ -1,0 +1,155 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<section class="hero" aria-label="Toubkal and the Sahara">
+  <div class="world mountains" data-world="mountains">
+    <div class="stars"></div>
+    <div class="sun"></div>
+    <div class="cloud" style="top:18%;animation-duration:70s"></div><div class="cloud" style="top:30%;animation-duration:95s;animation-delay:-40s;width:180px"></div>
+    <div class="layer" data-depth="0.15" style="background-image:url(/img/hero-m1.svg)"></div>
+    <div class="layer" data-depth="0.3" style="background-image:url(/img/hero-m2.svg)"></div>
+    <div class="layer" data-depth="0.5" style="background-image:url(/img/hero-m3.svg)"></div>
+    <div class="layer" data-depth="0.8" style="background-image:url(/img/hero-m4.svg)"></div>
+  </div>
+  <div class="world desert off" data-world="desert">
+    <div class="stars"></div>
+    <div class="sun" style="left:44%;top:52%"></div>
+    <div class="layer" data-depth="0.15" style="background-image:url(/img/hero-d1.svg)"></div>
+    <div class="layer" data-depth="0.3" style="background-image:url(/img/hero-d2.svg)"></div>
+    <div class="layer" data-depth="0.5" style="background-image:url(/img/hero-d3.svg)"></div>
+    <div class="layer" data-depth="0.8" style="background-image:url(/img/hero-d4.svg)"></div>
+  </div>
+  <div class="letters"></div>
+  <div class="container hero-content">
+    <div class="kicker">ⵜⵓⴱⴽⴰⵍ ⵣ ⵜⴰⵏⵣⵔⵓⴼⵜ</div>
+    <h1>Walk with the people<br>of <span class="swap">Toubkal</span></h1>
+    <p data-world-text="mountains">Summit North Africa's highest peak (4,167 m) and trek the High Atlas with licensed Amazigh guides born beneath it.</p>
+    <p data-world-text="desert" hidden>Cross the Atlas, follow the road of a thousand kasbahs and sleep under the Milky Way in the dunes of the Sahara.</p>
+    <div class="actions">
+      <a class="btn gold" href="/treks">Explore treks</a>
+      <a class="btn ghost" href="/sahara-tours">Sahara tours</a>
+      <a class="btn ghost" href="#planner" style="border-color:transparent">✦ AI trip planner</a>
+    </div>
+  </div>
+  <div class="switch"><button data-world="mountains" class="on">⛰ Mountains</button><button data-world="desert">☀ Sahara</button></div>
+  <div class="scroll-hint" aria-hidden="true"></div>
+</section>
+
+<div class="container">
+  <div class="stats reveal">
+    <div class="stat"><b data-count="4167" data-suffix=" m">0</b><span>Toubkal summit</span></div>
+    <div class="stat"><b data-count="<%= parseInt(s.years_experience) || 15 %>" data-suffix="+">0</b><span>Years guiding</span></div>
+    <div class="stat"><b data-count="<%= parseInt(s.happy_travellers) || 12000 %>" data-suffix="+">0</b><span>Happy travellers</span></div>
+    <div class="stat"><b data-count="<%= navTours.length %>">0</b><span>Handcrafted journeys</span></div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <div class="center reveal"><span class="eyebrow">Most loved journeys</span><h2>Treks &amp; tours our guests rave about</h2>
+      <p class="lead">Every trip is led by our own team from Imlil — no middlemen, honest prices, and a small deposit to secure your dates.</p></div>
+    <div class="grid c3 stagger" style="margin-top:40px">
+      <% featured.forEach(t => { %><%- include('partials/tour-card', { t }) %><% }) %>
+    </div>
+    <p class="center" style="margin-top:36px"><a class="btn indigo" href="/tours">See all <%= navTours.length %> journeys →</a></p>
+  </div>
+</section>
+
+<div class="band"></div>
+<section class="worlds">
+  <a href="/treks" class="reveal left"><div class="bg" style="background-image:url(/img/scene-toubkal.svg)"></div>
+    <div><div class="tif">ⴰⴷⵔⴰⵔ</div><h3>The High Atlas</h3><p>Snow-capped summits, walnut valleys and villages where mint tea is always brewing. From a 1-day hike to the 6-day Toubkal circuit.</p><span class="btn gold sm">Mountain treks →</span></div></a>
+  <a href="/sahara-tours" class="reveal right"><div class="bg" style="background-image:url(/img/scene-camels.svg)"></div>
+    <div><div class="tif">ⵜⴰⵏⵣⵔⵓⴼⵜ</div><h3>The Sahara</h3><p>Kasbahs, gorges and the golden dunes of Erg Chebbi and Erg Chigaga. Camel at sunset, drums by the fire, a sky full of stars.</p><span class="btn gold sm">Desert tours →</span></div></a>
+</section>
+<div class="band"></div>
+
+<section class="section dark tiled" id="planner">
+  <div class="container planner">
+    <div class="reveal left">
+      <span class="eyebrow">AI-powered</span>
+      <h2>Plan your journey in seconds</h2>
+      <p class="lead">Tell Amnay, our AI travel guide, what you dream of. It knows every trail, season and price — and a real guide checks every plan.</p>
+      <form id="planner-form">
+        <div><label>Days available</label><input name="days" type="number" min="1" max="21" value="4"></div>
+        <div><label>Month</label><select name="month"><% ['January','February','March','April','May','June','July','August','September','October','November','December'].forEach((m, i) => { %><option <%= i === new Date().getMonth() ? 'selected' : '' %>><%= m %></option><% }) %></select></div>
+        <div><label>Travellers</label><input name="people" type="number" min="1" max="30" value="2"></div>
+        <div><label>Fitness</label><select name="level"><option>Easy / family</option><option selected>Moderate</option><option>Fit &amp; experienced</option></select></div>
+        <div class="full"><label>I'm dreaming of…</label><div class="chips">
+          <% ['Summit Toubkal','Sahara dunes','Camel trek','Berber villages','Snow & winter','Photography','Off the beaten path'].forEach((c, i) => { %><label><input type="checkbox" name="interest" value="<%= c %>" <%= i < 2 ? 'checked' : '' %>><%= c %></label><% }) %>
+        </div></div>
+        <div class="full"><input name="extra" placeholder="Anything else? (e.g. honeymoon, kids aged 10, vegetarian)"></div>
+        <div class="full"><button class="btn gold" type="submit">✦ Plan my trip</button></div>
+      </form>
+    </div>
+    <div class="plan-result reveal right" id="plan-result">
+      <div class="feature" style="margin-top:40px"><div class="ico">ⵣ</div><h3>Your plan will appear here</h3><p>Personal tour suggestions, the best season and packing tips — then chat with Amnay or book directly.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section paper">
+  <div class="container">
+    <div class="center reveal"><span class="eyebrow">Why travel with us</span><h2>Amazigh guides. Not a booking agency.</h2></div>
+    <div class="features stagger" style="margin-top:40px">
+      <div class="feature reveal"><div class="ico">ⴰ</div><h3>Born in Imlil</h3><p>Our guides grew up in the Toubkal valleys. They know every path, every family and every change in the weather.</p></div>
+      <div class="feature reveal"><div class="ico">ⵍ</div><h3>Licensed &amp; safe</h3><p>Official mountain guides trained in first aid and winter skills — mandatory on Toubkal and non-negotiable for us.</p></div>
+      <div class="feature reveal"><div class="ico">ⵎ</div><h3>Honest prices</h3><p>No hidden extras. Book online, pay a small deposit by bank transfer, settle the rest on arrival.</p></div>
+      <div class="feature reveal"><div class="ico">ⵜ</div><h3>Community first</h3><p>We employ local muleteers, cooks and families, and support rebuilding in the valleys after the 2023 earthquake.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container center">
+    <div class="reveal"><span class="eyebrow">How it works</span><h2>From dream to summit in four steps</h2></div>
+    <div class="journey">
+      <svg class="path" viewBox="0 0 1200 40" preserveAspectRatio="none"><path d="M60 20 Q 200 -10 340 20 T 620 20 T 900 20 T 1140 20" stroke="#e9a23b" stroke-width="3" fill="none" stroke-dasharray="10 8"/></svg>
+      <div class="step reveal"><div class="dot">1</div><h3>Choose</h3><p>Pick a trek or tour, or ask our AI planner and chat assistant.</p></div>
+      <div class="step reveal"><div class="dot">2</div><h3>Book</h3><p>Reserve online in two minutes — no payment card needed.</p></div>
+      <div class="step reveal"><div class="dot">3</div><h3>Deposit</h3><p>Instantly receive an email with our bank (IBAN) details to pay your deposit.</p></div>
+      <div class="step reveal"><div class="dot">4</div><h3>Adventure</h3><p>We pick you up in Marrakech. You bring the boots; we bring the tea.</p></div>
+    </div>
+  </div>
+</section>
+
+<% if (testimonials.length) { %>
+<section class="section paper tiled">
+  <div class="container">
+    <div class="reveal"><span class="eyebrow">Tanmirt — thank you</span><h2>Stories from the trail</h2></div>
+    <div class="quotes reveal">
+      <% testimonials.forEach(q => { %><div class="quote"><div class="stars"><%= '★'.repeat(q.rating || 5) %></div><p><%= q.text %></p><b><%= q.name %></b><small><%= q.country %> · <%= q.tour %></small></div><% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section class="section dark">
+  <div class="container center">
+    <div class="reveal"><span class="eyebrow">Our heritage</span><h2>ⵜⵉⴼⵉⵏⴰⵖ — the Amazigh alphabet</h2>
+    <p class="lead">One of the oldest scripts in Africa, carved on rocks for millennia and written today on Moroccan street signs. Our guides will write your name in it.</p></div>
+    <div class="alphabet stagger" style="margin-top:34px">
+      <% [['ⴰ','a'],['ⴱ','b'],['ⴷ','d'],['ⴳ','g'],['ⵉ','i'],['ⴽ','k'],['ⵍ','l'],['ⵎ','m'],['ⵏ','n'],['ⵔ','r'],['ⵙ','s'],['ⵜ','t'],['ⵓ','u'],['ⵖ','gh'],['ⵣ','z']].forEach(([l, s]) => { %><span class="reveal zoom"><%= l %><small><%= s %></small></span><% }) %>
+    </div>
+    <p style="margin-top:30px"><a class="btn ghost" href="/blog/tifinagh-alphabet-explained">Learn Tifinagh →</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="reveal" style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:20px">
+      <div><span class="eyebrow">The journal</span><h2>Guides written by guides</h2></div><a class="btn indigo sm" href="/blog">All articles →</a></div>
+    <div class="grid c3 stagger" style="margin-top:30px"><% posts.forEach(p => { %><%- include('partials/post-card', { p }) %><% }) %></div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container"><div class="cta reveal zoom">
+    <span class="eyebrow" style="color:var(--saffron-2)">Ready?</span>
+    <h2>Your summit. Your dunes. Our home.</h2>
+    <p>Questions about dates, fitness or prices? Ask Amnay — or a human guide — right now.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px"><a class="btn gold" href="/tours">Book your journey</a><a class="btn ghost" href="#" data-open-chat>Chat with us</a></div>
+  </div></div>
+</section>
+
+<%- include('partials/footer') %>
