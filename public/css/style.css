@@ -360,9 +360,6 @@ h3 { font-size: 1.4rem; }
 @media (max-width: 860px) { .contact-grid { grid-template-columns: 1fr; } }
 .contact-card { display: flex; gap: 14px; align-items: center; padding: 18px; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); margin-bottom: 12px; color: var(--ink); }
 .contact-card .ico { width: 48px; height: 48px; display: grid; place-items: center; background: var(--saffron); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); font-size: 1.2rem; }
-.team { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px; }
-.member { text-align: center; }
-.member .ph { aspect-ratio: 1; border-radius: 50%; background: var(--primary) url(/img/tile.svg); display: grid; place-items: center; font-family: var(--ff-tif); font-size: 4rem; color: var(--saffron); margin: 0 auto 14px; width: 160px; border: 5px solid var(--saffron); }
 .alphabet { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .alphabet span { width: 70px; height: 80px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(233,162,59,.3); display: grid; place-items: center; font-family: var(--ff-tif); font-size: 2rem; color: var(--saffron); transition: transform .3s, background .3s; cursor: default; }
 .alphabet span small { display: block; font-family: var(--ff-body); font-size: .7rem; color: #c6dccd; }
@@ -383,3 +380,40 @@ h3 { font-size: 1.4rem; }
   .worlds a { padding: 30px 24px; }
   .chat { right: 12px; bottom: 12px; }
 }
+
+/* ---- season & group prices ---------------------------------------------- */
+.total .unit { color: var(--ink-2, #5b4a3a); font-size: .9rem; margin-bottom: 4px; }
+.price-table table { width: 100%; border-collapse: collapse; background: #fffaf0; border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+.price-table th, .price-table td { padding: 13px 16px; text-align: left; border-bottom: 1px solid #eadfc9; }
+.price-table th { background: var(--primary); color: #fff; font-weight: 800; }
+.price-table th small { display: block; font-weight: 600; color: #c6dccd; font-size: .78rem; }
+.price-table tr:last-child td { border-bottom: 0; }
+.price-table td b { color: var(--terra); font-size: 1.05rem; }
+.price-table .note { font-size: .88rem; color: #6b5a48; margin-top: 10px; }
+
+/* ---- YouTube videos (facade until clicked) -------------------------------- */
+.videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px; }
+.video { margin: 0; }
+.video .yt { position: relative; display: block; width: 100%; aspect-ratio: 16/9; padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: var(--night); box-shadow: var(--shadow); }
+.video .yt img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease), opacity .3s; }
+.video .yt:hover img { transform: scale(1.05); opacity: .85; }
+.video .yt .play { position: absolute; left: 50%; top: 50%; width: 68px; height: 48px; margin: -24px 0 0 -34px; border-radius: 14px; background: var(--terra); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.video .yt .play::after { content: ''; position: absolute; left: 27px; top: 14px; border-style: solid; border-width: 10px 0 10px 17px; border-color: transparent transparent transparent #fff; }
+.video .yt:focus-visible { outline: 3px solid var(--saffron); outline-offset: 3px; }
+.video iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 14px; display: block; }
+.video figcaption { padding: 10px 2px 0; font-size: .95rem; line-height: 1.4; }
+.video figcaption span { display: block; color: #7a6a58; font-size: .85rem; margin-top: 3px; }
+.video figcaption a { color: var(--terra); }
+
+/* ---- team ------------------------------------------------------------------ */
+.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 26px; }
+.member { background: #fffaf0; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); text-align: center; }
+.member img, .member .ph { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: center 25%; display: block; }
+.member .ph { display: grid; place-items: center; background: var(--primary); color: var(--saffron); font: 900 3rem/1 'Nunito Sans', sans-serif; }
+.member div { padding: 16px 16px 20px; }
+.member h3 { font-size: 1.2rem; margin: 0 0 4px; }
+.member .role { color: var(--terra); font-weight: 800; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+.member p { font-size: .9rem; color: #5b4a3a; margin: 10px 0 0; text-align: left; }
+.leader { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 40px; align-items: center; margin-bottom: 50px; }
+.leader img { width: 100%; border-radius: 24px; box-shadow: var(--shadow); aspect-ratio: 1; object-fit: cover; }
+@media (max-width: 760px) { .leader { grid-template-columns: 1fr; } .price-table th, .price-table td { padding: 10px 10px; } }

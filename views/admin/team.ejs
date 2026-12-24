@@ -1,0 +1,16 @@
+<%- include('_top', { title: 'Team' }) %>
+<h1>Team <small class="muted" style="font-size:1rem">shown on the About page</small></h1>
+<% items.forEach(m => { %><form method="post" action="/admin/team?_csrf=<%= csrf %>" enctype="multipart/form-data" class="panel grid2">
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= m.id %>">
+  <div class="full" style="display:flex;gap:16px;align-items:center"><% if (m.photo) { %><img src="<%= m.photo %>" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:50%"><% } %><b style="font-size:1.1rem"><%= m.name %></b></div>
+  <label>Name<input name="name" value="<%= m.name %>" required></label><label>Role<input name="role" value="<%= m.role || '' %>"></label>
+  <label>Photo URL<input name="photo" value="<%= m.photo || '' %>"></label><label>…or upload a photo<input type="file" name="photo_file" accept="image/*"></label>
+  <label class="full">Bio <small>(optional; the first member with a bio and photo is featured large)</small><textarea name="bio" rows="3"><%= m.bio || '' %></textarea></label>
+  <label>Order<input type="number" name="sort" value="<%= m.sort %>"></label>
+  <div class="row"><label class="inline"><input type="checkbox" name="published" <%= m.published ? 'checked' : '' %>> Published</label><button class="btn sm">Save</button><button class="btn red sm" name="delete" value="<%= m.id %>" onclick="return confirm('Remove this team member?')">Delete</button></div>
+</form><% }) %>
+<form method="post" action="/admin/team?_csrf=<%= csrf %>" enctype="multipart/form-data" class="panel grid2"><h2 class="full">Add a team member</h2><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Name<input name="name" required></label><label>Role<input name="role" placeholder="Trekking guide"></label>
+  <label>Photo<input type="file" name="photo_file" accept="image/*"></label><label>Order<input type="number" name="sort" value="<%= items.length + 1 %>"></label>
+  <label class="full">Bio<textarea name="bio" rows="3"></textarea></label><button class="btn">Add</button></form>
+<%- include('_bottom') %>

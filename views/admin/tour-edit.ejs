@@ -41,7 +41,11 @@
     <button class="btn wide">💾 Save tour</button>
   </div>
   <div class="panel"><h2>Price</h2>
-    <label>Price € / person<input type="number" name="price_eur" value="<%= tour.price_eur ?? '' %>" step="1" required></label>
+    <label>Summer price € / person <small>(the "from" price)</small><input type="number" name="price_eur" value="<%= tour.price_eur ?? '' %>" step="1" required></label>
+    <label>Winter price € / person <small>(optional, <%= seasons.winter %>)</small><input type="number" name="price_winter_eur" value="<%= tour.price_winter_eur ?? '' %>" step="1"></label>
+    <label>Group prices <small>one line per group size: <code>people: summer / winter</code></small>
+      <textarea name="group_prices" rows="4" placeholder="2: 142 / 180&#10;3-6: 133 / 165&#10;7-13: 120 / 145"><%= pricing.formatGroupPrices(tour.group_prices) %></textarea></label>
+    <p class="hint">Bookings use the line that matches the group size, and the winter price when the start date is in <%= seasons.winter %> (change the months in Settings). A single traveller pays the first line's price.</p>
     <label>"Was" price € <small>(optional promo)</small><input type="number" name="old_price_eur" value="<%= tour.old_price_eur ?? '' %>" step="1"></label>
     <label>Price note<input name="price_note" value="<%= tour.price_note || '' %>" placeholder="per person, group of 2+"></label>
   </div>
@@ -51,6 +55,11 @@
     <label>…or image URL<input name="image" value="<%= tour.image || '' %>" id="img-url"></label>
     <details><summary>Pick from library</summary><div class="pick-grid"><% media.forEach(m => { %><img src="<%= m.url %>" data-pick="<%= m.url %>" alt="" loading="lazy"><% }) %>
       <% ['scene-toubkal','scene-winter','scene-atlas-valley','scene-village','scene-mgoun','scene-lake','scene-dunes','scene-camels','scene-camp','scene-kasbah','scene-cedar'].forEach(n => { %><img src="/img/<%= n %>.svg" data-pick="/img/<%= n %>.svg" alt=""><% }) %></div></details>
+  </div>
+  <div class="panel"><h2>YouTube videos</h2>
+    <label>One per line: <code>link | title | creator</code>
+      <textarea name="videos" rows="4" placeholder="https://www.youtube.com/watch?v=… | Climbing Mount Toubkal | Creator name"><%= tour.videos.map(v => `https://www.youtube.com/watch?v=${v.id} | ${v.title || ''} | ${v.creator || ''}`).join('\n') %></textarea></label>
+    <p class="hint">Shown on the tour page with the creator's name. The video only loads when a visitor presses play.</p>
   </div>
   <div class="panel"><h2>Details</h2>
     <label>Category<select name="category"><% [['trek','Trek (mountains)'],['sahara','Sahara / desert'],['combo','Mountains + desert']].forEach(([v, l]) => { %><option value="<%= v %>" <%= tour.category === v ? 'selected' : '' %>><%= l %></option><% }) %></select></label>

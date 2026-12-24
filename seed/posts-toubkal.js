@@ -58,7 +58,7 @@ Fit beginners can, in summer, especially on a 3-day itinerary. Train with long h
 Patchy. There is often signal at the refuge and on the summit, but not in the whole valley.
 
 ### What does it cost?
-Guided trips start around €195 per person for 2 days. See our [Toubkal cost breakdown](/blog/how-much-does-it-cost-to-climb-toubkal).
+Guided trips start from €120 per person for 2 days (groups of 7–13; €142 for two people). See our [Toubkal cost breakdown](/blog/how-much-does-it-cost-to-climb-toubkal).
 
 **Ready to stand on the roof of North Africa?** [Choose your Toubkal trek](/treks) or ask our AI assistant in the chat — a human guide is always one message away.`
 },
@@ -320,7 +320,7 @@ content: `Both the **Toubkal 2-day trek** and the 3-day trek reach the same 4,16
 | Summit day | 8–10 h | 7–9 h |
 | Acclimatisation | Minimal | Better |
 | Best for | Fit, experienced hikers | Most people |
-| Price from | €195 | €265 |
+| Price from | €120 | €210 |
 
 ## Choose 2 days if…
 
@@ -486,9 +486,9 @@ Guide, mule and transfer costs are **shared** across the group. That's why a sol
 
 ## Our prices
 
-- [2-day Toubkal climb](/tours/toubkal-ascent-2-days): from **€195** per person
-- [3-day Toubkal trek](/tours/toubkal-trek-3-days): from **€265** per person
-- [Winter ascent with gear](/tours/toubkal-winter-ascent-3-days): from **€345** per person
+- [2-day Toubkal climb](/tours/toubkal-ascent-2-days): from **€120** per person (winter from €145)
+- [3-day Toubkal trek](/tours/toubkal-trek-3-days): from **€210** per person (winter from €240)
+- [Winter ascent with gear](/tours/toubkal-winter-ascent-3-days): from **€240** per person
 
 These include guide, mule, transfer, meals and accommodation. You pay a small **deposit by bank transfer** when you book (details are emailed automatically), and the balance on arrival.
 

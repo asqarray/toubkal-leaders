@@ -13,6 +13,13 @@
     </div>
     <div class="grid c3 stagger"><% tours.forEach(t => { %><%- include('partials/tour-card', { t }) %><% }) %></div>
     <% if (!tours.length) { %><p>New journeys coming soon. <a href="/contact">Ask us for a custom trip.</a></p><% } %>
+    <% if (category) { const seen = new Set(), vids = [];
+         tours.forEach(t => { const v = (t.videos || []).find(v => !seen.has(v.id)); if (v) { seen.add(v.id); vids.push(v); } });
+         if (vids.length) { %>
+    <div style="margin-top:70px"><div class="reveal"><span class="eyebrow">Seen by travellers</span><h2><%= category === 'sahara' ? 'The Sahara through creators\' eyes' : category === 'combo' ? 'Mountains & desert on video' : 'The High Atlas through creators\' eyes' %></h2>
+      <p class="lead" style="max-width:720px">Videos made by independent travellers and hikers on the routes we guide. Each tour page has more.</p></div>
+      <%- include('partials/videos', { videos: vids.slice(0, 6) }) %></div>
+    <% } } %>
     <div class="cta reveal" style="margin-top:60px"><h2>Want something tailor-made?</h2><p>Private dates, family pace, a honeymoon in the dunes, or Toubkal + M'Goun in one trip — tell us and we'll design it.</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn gold" href="#" data-open-chat>Ask the AI guide</a><a class="btn ghost" href="/contact">Contact a human</a></div></div>
   </div>

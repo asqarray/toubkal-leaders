@@ -1,6 +1,7 @@
 // DeepSeek AI integration (OpenAI-compatible API). Every function has a non-AI
 // fallback so the site keeps working if the key is missing or the API is down.
 const { db, getSettings, parseTour } = require('./db');
+const pricing = require('./pricing');
 
 function aiConfig() {
   const s = getSettings();
@@ -47,17 +48,26 @@ function parseJSON(text) {
 // Compact catalogue the assistant can quote from (prices always come from the DB).
 function catalogueContext() {
   const tours = db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort, id').all().map(parseTour);
+  const seasons = pricing.seasonLabels(getSettings());
+  const prices = t => {
+    const w = pricing.winterFrom(t);
+    let out = `from €${t.price_eur} per person (summer, ${seasons.summer})` + (w ? `, winter (${seasons.winter}) from €${w}` : '');
+    if (t.group_prices.length) out += '; per person by group size: ' + t.group_prices.map(g => `${pricing.groupLabel(g)} €${g.price}${g.winter ? ` (winter €${g.winter})` : ''}`).join(', ');
+    return out;
+  };
   return tours.map(t =>
-    `- ${t.title} [${t.category}] ${t.duration_days} day(s), ${t.difficulty}, from €${t.price_eur} per person` +
+    `- ${t.title} [${t.category}] ${t.duration_days} day(s), ${t.difficulty}, ${prices(t)}` +
     `${t.max_altitude ? `, max altitude ${t.max_altitude}` : ''}. ${t.summary || ''} URL: /tours/${t.slug}`
   ).join('\n');
 }
 
 function companyContext(s) {
-  return `Company: ${s.site_name || 'Toubkal Leaders'} — licensed local Amazigh (Berber) mountain guides based in Imlil, High Atlas, Morocco.
+  return `Company: ${s.site_name || 'Toubkal Leaders'} — locally owned team of Amazigh (Berber) mountain guides based in Aroumd near Imlil, High Atlas, Morocco.
 Phone/WhatsApp: ${s.phone || ''} | Email: ${s.email || ''}
 Booking: guests book online; they receive an email with the bank transfer (IBAN) details to pay a ${s.deposit_percent || 30}% deposit; the balance is paid in cash on arrival.
-Cancellation: ${s.cancellation_policy || 'Deposit refundable up to 30 days before departure.'}`;
+Cancellation: ${s.cancellation_policy || 'Deposit refundable up to 30 days before departure.'}
+Seasons: winter prices apply in ${pricing.seasonLabels(s).winter}, summer prices the rest of the year. Prices are per person and depend on group size.
+Team: ${db.prepare('SELECT name, role FROM team WHERE published = 1 ORDER BY sort, id').all().map(m => `${m.name} (${m.role})`).join(', ') || 'local Amazigh guides'}. The managing director, Mohamed Ait Taleb, was born in Aroumd below Toubkal, is certified by the Royal Moroccan Federation of Ski and Mountain Guides and has summited Toubkal 100+ times.`;
 }
 
 // ---- 1. Website chat assistant ---------------------------------------------

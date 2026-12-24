@@ -7,6 +7,7 @@ const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const { marked } = require('marked');
 const { db, parseTour, getSettings, setSetting, slugify, JSON_FIELDS } = require('../db');
+const pricing = require('../pricing');
 const ai = require('../ai');
 const mailer = require('../mailer');
 const { addMessage } = require('../chat');
@@ -96,13 +97,11 @@ router.get('/tours', (req, res) => {
   res.render('admin/tours', { tours, saved: req.query.saved });
 });
 router.post('/tours/prices', (req, res) => {
-  const upd = db.prepare('UPDATE tours SET price_eur = ?, old_price_eur = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+  const upd = db.prepare('UPDATE tours SET price_eur = ?, old_price_eur = ?, price_winter_eur = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?');
+  const num = v => (v === '' || v == null ? null : parseFloat(v));
   for (const [k, v] of Object.entries(req.body)) {
     const m = k.match(/^price_(\d+)$/);
-    if (m) {
-      const old = req.body[`old_${m[1]}`];
-      upd.run(parseFloat(v) || 0, old === '' || old == null ? null : parseFloat(old), parseInt(m[1], 10));
-    }
+    if (m) upd.run(parseFloat(v) || 0, num(req.body[`old_${m[1]}`]), num(req.body[`winter_${m[1]}`]), parseInt(m[1], 10));
   }
   res.redirect('/admin/tours?saved=1');
 });
@@ -112,6 +111,19 @@ router.get('/tours/:id', (req, res, next) => {
   if (!tour) return next();
   res.render('admin/tour-edit', { tour, media: libraryList(), saved: req.query.saved });
 });
+// "link | title | creator" lines -> [{id,title,creator}]
+function youtubeId(u) {
+  const m = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/.exec(u) || /^([\w-]{11})$/.exec(u.trim());
+  return m ? m[1] : null;
+}
+function parseVideos(text) {
+  // The first part is the link and the last part the creator; everything between is the title (titles may contain "|").
+  return String(text || '').split('\n').map(l => l.split('|').map(x => x.trim())).map(parts => {
+    const u = parts[0] || '', creator = parts.length > 2 ? parts[parts.length - 1] : '', title = parts.slice(1, parts.length > 2 ? -1 : undefined).join(' | ');
+    return { id: youtubeId(u), title: title.slice(0, 160), creator: creator.slice(0, 80) };
+  }).filter(v => v.id);
+}
+router.parseVideos = parseVideos;
 router.post('/tours/save', upload.fields([{ name: 'image_file', maxCount: 1 }, { name: 'gallery_files', maxCount: 12 }]), (req, res) => {
   const b = req.body;
   const lines = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
@@ -125,6 +137,8 @@ router.post('/tours/save', upload.fields([{ name: 'image_file', maxCount: 1 }, {
   const data = {
     title: b.title, slug: slugify(b.slug || b.title), category: b.category, duration_days: parseInt(b.duration_days, 10) || 1,
     difficulty: b.difficulty, price_eur: parseFloat(b.price_eur) || 0, old_price_eur: b.old_price_eur ? parseFloat(b.old_price_eur) : null,
+    price_winter_eur: b.price_winter_eur ? parseFloat(b.price_winter_eur) : null,
+    group_prices: JSON.stringify(pricing.parseGroupPrices(b.group_prices)), videos: JSON.stringify(parseVideos(b.videos)),
     price_note: b.price_note, summary: b.summary, description: b.description,
     highlights: JSON.stringify(lines(b.highlights)), itinerary: JSON.stringify(itinerary),
     included: JSON.stringify(lines(b.included)), excluded: JSON.stringify(lines(b.excluded)),
@@ -322,6 +336,18 @@ router.post('/media/:id/delete', (req, res) => {
   res.redirect('/admin/media');
 });
 
+// ---------------------------------------------------------------- team
+router.get('/team', (req, res) => res.render('admin/team', { items: db.prepare('SELECT * FROM team ORDER BY sort, id').all() }));
+router.post('/team', upload.single('photo_file'), (req, res) => {
+  const b = req.body;
+  const photo = req.file ? registerUpload(req.file) : (b.photo || '');
+  if (b.delete) db.prepare('DELETE FROM team WHERE id = ?').run(b.delete);
+  else if (b.id) db.prepare('UPDATE team SET name=?, role=?, bio=?, photo=?, sort=?, published=? WHERE id=?')
+    .run(b.name, b.role, b.bio, photo, parseInt(b.sort, 10) || 0, b.published ? 1 : 0, b.id);
+  else if (b.name) db.prepare('INSERT INTO team(name, role, bio, photo, sort) VALUES(?,?,?,?,?)').run(b.name, b.role, b.bio, photo, parseInt(b.sort, 10) || 0);
+  res.redirect('/admin/team');
+});
+
 // ---------------------------------------------------------------- testimonials
 router.get('/testimonials', (req, res) => res.render('admin/testimonials', { items: db.prepare('SELECT * FROM testimonials ORDER BY sort, id').all() }));
 router.post('/testimonials', (req, res) => {
@@ -345,7 +371,7 @@ router.post('/settings', (req, res) => {
   const allowed = ['site_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'admin_notify_email', 'mail_from', 'signature_name',
     'account_holder', 'bank_name', 'iban', 'swift', 'deposit_percent', 'deposit_deadline_days', 'currency', 'cancellation_policy', 'payment_instructions_extra',
     'smtp_host', 'smtp_port', 'smtp_user', 'smtp_secure', 'deepseek_model', 'deepseek_base_url', 'ai_persona', 'email_language',
-    'instagram', 'facebook', 'tripadvisor', 'youtube', 'tiktok', 'google_analytics_id', 'base_url', 'years_experience', 'happy_travellers'];
+    'instagram', 'facebook', 'tripadvisor', 'youtube', 'tiktok', 'google_analytics_id', 'base_url', 'years_experience', 'toubkal_summits', 'winter_months'];
   for (const k of allowed) if (k in req.body) setSetting(k, String(req.body[k]).trim());
   setSetting('ai_enabled', req.body.ai_enabled ? '1' : '0');
   for (const k of SECRET_KEYS) if (req.body[k]) setSetting(k, String(req.body[k]).trim());

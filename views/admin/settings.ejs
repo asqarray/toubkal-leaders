@@ -7,7 +7,7 @@
   <label>Site name<input name="site_name" value="<%= s.site_name %>"></label><label>Tagline<input name="tagline" value="<%= s.tagline %>"></label>
   <label>Phone<input name="phone" value="<%= s.phone %>"></label><label>WhatsApp number (digits, with country code)<input name="whatsapp" value="<%= s.whatsapp %>"></label>
   <label>Public email<input name="email" value="<%= s.email %>"></label><label>Address<input name="address" value="<%= s.address %>"></label>
-  <label>Years of experience<input name="years_experience" value="<%= s.years_experience %>"></label><label>Happy travellers (counter)<input name="happy_travellers" value="<%= s.happy_travellers %>"></label>
+  <label>Years of experience<input name="years_experience" value="<%= s.years_experience %>"></label><label>Toubkal summits (homepage counter)<input name="toubkal_summits" value="<%= s.toubkal_summits %>"></label>
   <label>Public site URL (e.g. https://toubkalleaders.com)<input name="base_url" value="<%= s.base_url %>"></label><label>Google Analytics ID (G-XXXX)<input name="google_analytics_id" value="<%= s.google_analytics_id || '' %>"></label>
   <label>Instagram URL<input name="instagram" value="<%= s.instagram || '' %>"></label><label>Facebook URL<input name="facebook" value="<%= s.facebook || '' %>"></label>
   <label>Tripadvisor URL<input name="tripadvisor" value="<%= s.tripadvisor || '' %>"></label><label>YouTube / TikTok URL<input name="youtube" value="<%= s.youtube || '' %>"></label>
@@ -16,6 +16,7 @@
   <label>Account holder<input name="account_holder" value="<%= s.account_holder %>"></label><label>Bank name<input name="bank_name" value="<%= s.bank_name %>"></label>
   <label>IBAN<input name="iban" value="<%= s.iban %>" placeholder="MA64 0000 0000 0000 0000 0000 000" style="font-family:monospace"></label><label>SWIFT / BIC<input name="swift" value="<%= s.swift %>" style="font-family:monospace"></label>
   <label>Deposit %<input type="number" name="deposit_percent" min="0" max="100" value="<%= s.deposit_percent %>"></label><label>Pay deposit within (days)<input type="number" name="deposit_deadline_days" value="<%= s.deposit_deadline_days %>"></label>
+  <label>Winter season months <small>(numbers, e.g. 12,1,2,3 = Dec–Mar)</small><input name="winter_months" value="<%= s.winter_months || '12,1,2,3' %>" pattern="[0-9 ,]+"></label>
   <label>Currency<select name="currency"><% ['EUR','USD','GBP','MAD'].forEach(c => { %><option <%= s.currency === c ? 'selected' : '' %>><%= c %></option><% }) %></select></label>
   <label>Cancellation policy<textarea name="cancellation_policy" rows="2"><%= s.cancellation_policy %></textarea></label>
   <label class="full">Extra payment instructions (optional)<textarea name="payment_instructions_extra" rows="2"><%= s.payment_instructions_extra || '' %></textarea></label>

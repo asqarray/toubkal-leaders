@@ -1,5 +1,6 @@
 const express = require('express');
 const crypto = require('crypto');
+const pricing = require('../pricing');
 const { marked } = require('marked');
 const { db, parseTour, getSettings } = require('../db');
 const ai = require('../ai');
@@ -92,7 +93,7 @@ router.post('/book', async (req, res, next) => {
     }
     const s = getSettings();
     const pct = Math.min(Math.max(parseFloat(s.deposit_percent || '30'), 0), 100);
-    const total = Math.round(tour.price_eur * people * 100) / 100;
+    const { season, unit, total } = pricing.quote(tour, people, date, s);
     const deposit = Math.round(total * pct) / 100;
     const ref = 'TL-' + crypto.randomBytes(3).toString('hex').toUpperCase();
     const viewKey = crypto.randomBytes(12).toString('base64url');
@@ -100,9 +101,9 @@ router.post('/book', async (req, res, next) => {
     const conv = createConversation({ name, email, channel: 'booking' });
     addMessage(conv.id, 'user', `New booking ${ref}: ${tour.title} on ${date} for ${people} traveller(s).\n${b.message ? 'Message: ' + b.message : ''}`);
 
-    const r = db.prepare(`INSERT INTO bookings(ref, view_key, tour_id, tour_title, start_date, people, name, email, phone, country, message, total_eur, deposit_eur, conversation_id)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref, viewKey, tour.id, tour.title, date, people, name, email,
-      String(b.phone || '').slice(0, 40), String(b.country || '').slice(0, 60), String(b.message || '').slice(0, 2000), total, deposit, conv.id);
+    const r = db.prepare(`INSERT INTO bookings(ref, view_key, tour_id, tour_title, start_date, people, name, email, phone, country, message, total_eur, deposit_eur, conversation_id, season, unit_price_eur)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref, viewKey, tour.id, tour.title, date, people, name, email,
+      String(b.phone || '').slice(0, 40), String(b.country || '').slice(0, 60), String(b.message || '').slice(0, 2000), total, deposit, conv.id, season, unit);
     const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(Number(r.lastInsertRowid));
 
     // Respond fast; email + AI personalisation run right after.
@@ -171,7 +172,11 @@ router.get('/blog/:slug', (req, res, next) => {
 });
 
 // ---------------------------------------------------------------- static pages
-router.get('/about', (req, res) => res.render('about', { page: { title: 'About us – Amazigh mountain guides from Imlil', canonical: '/about' } }));
+router.get('/about', (req, res) => {
+  const team = db.prepare('SELECT * FROM team WHERE published = 1 ORDER BY sort, id').all();
+  let videos = []; try { videos = JSON.parse(getSettings().about_videos || '[]'); } catch {}
+  res.render('about', { team, videos, page: { title: 'About us – our Amazigh mountain guides', canonical: '/about' } });
+});
 router.get('/contact', (req, res) => res.render('contact', { sent: req.query.sent, page: { title: 'Contact us', canonical: '/contact' } }));
 router.post('/contact', (req, res) => {
   const { name, email, subject, message, website } = req.body;

@@ -83,3 +83,11 @@ docs/keyword-analysis.md
 - A new install puts them on the tours automatically.
 - `npm run photos` adds them to an existing database, but only for tours that still use an illustration or have an empty gallery. `npm run photos -- --force` overwrites every tour's main picture and gallery.
 - They are listed in Admin → Pictures and in every "Pick from library" picker.
+
+## Prices, team and videos from mount-toubkal.com
+
+- **Phone / WhatsApp:** +212 671 455 266 and the Aroumd address are the defaults (Admin → Settings).
+- **Summer and winter prices:** each tour has a summer price, an optional winter price and optional group prices (per person by group size, e.g. `2: 142 / 180`, `3-6: 133 / 165`). The booking form and confirmation email use the right one for the group size and start date. Winter months are set in Admin → Settings (default Dec–Mar). The prices for six tours come from matching trips on mount-toubkal.com (`seed/prices.js`).
+- **Team:** Admin → Team (shown on the About page). Seeded from the "Meet the team" page, with photos in `public/img/team/`.
+- **YouTube videos:** each tour has a list of creator videos (Admin → Tours → YouTube videos, one per line: `link | title | creator`). They appear on the tour page and the Treks/Sahara/Combined pages, and only load from YouTube when a visitor presses play. The starting list is in `seed/videos.js`.
+- `npm run import-old-site` brings an existing database up to date with all of the above (add `-- --force` to overwrite prices, photos and videos).

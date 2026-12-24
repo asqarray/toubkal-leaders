@@ -7,7 +7,7 @@
     We've emailed you the details at <b><%= booking.email %></b> (check your spam folder too).</p></div>
     <div class="grid c2" style="margin-top:40px;align-items:start">
       <div class="feature"><h3>Your trip</h3>
-        <p>Total: <b><%= money(booking.total_eur) %></b><br>Deposit (<%= s.deposit_percent || 30 %>%): <b style="color:var(--terra)"><%= money(booking.deposit_eur) %></b><br>Balance on arrival: <b><%= money(booking.total_eur - booking.deposit_eur) %></b></p>
+        <p><% if (booking.unit_price_eur) { %>Price per person (<%= booking.season === 'winter' ? 'winter' : 'summer' %> season): <b><%= money(booking.unit_price_eur) %></b><br><% } %>Total: <b><%= money(booking.total_eur) %></b><br>Deposit (<%= s.deposit_percent || 30 %>%): <b style="color:var(--terra)"><%= money(booking.deposit_eur) %></b><br>Balance on arrival: <b><%= money(booking.total_eur - booking.deposit_eur) %></b></p>
         <h3 style="margin-top:20px">Next steps</h3>
         <ol style="color:var(--muted);padding-left:20px"><li>Transfer the deposit within <%= s.deposit_deadline_days || 5 %> days using the reference <b><%= booking.ref %></b>.</li><li>Reply to our email with your transfer receipt.</li><li>We confirm and send your pre-departure pack.</li></ol>
       </div>

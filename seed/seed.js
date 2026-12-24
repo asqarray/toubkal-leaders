@@ -9,10 +9,10 @@ const { TOURS, TESTIMONIALS } = require('./tours');
 const DEFAULT_SETTINGS = {
   site_name: 'Toubkal Leaders',
   tagline: 'Mount Toubkal treks & Sahara tours with local Amazigh guides',
-  phone: process.env.COMPANY_PHONE || '+212 600 000 000',
-  whatsapp: process.env.COMPANY_WHATSAPP || '212600000000',
+  phone: process.env.COMPANY_PHONE || '+212 671 455 266',
+  whatsapp: process.env.COMPANY_WHATSAPP || '212671455266',
   email: process.env.COMPANY_EMAIL || 'info@toubkal-leaders.com',
-  address: 'Imlil, Asni, Al Haouz, High Atlas, Morocco',
+  address: 'Aroumd (Armed) 42152, Imlil, High Atlas, Morocco',
   admin_notify_email: process.env.ADMIN_EMAIL || '',
   signature_name: 'The Toubkal Leaders team',
   account_holder: process.env.BANK_ACCOUNT_HOLDER || '',
@@ -22,14 +22,15 @@ const DEFAULT_SETTINGS = {
   deposit_percent: '30',
   deposit_deadline_days: '5',
   currency: 'EUR',
+  winter_months: '12,1,2,3',
   cancellation_policy: 'Deposits are fully refundable up to 30 days before departure, 50% refundable up to 14 days before.',
   deepseek_api_key: process.env.DEEPSEEK_API_KEY || '',
   deepseek_model: 'deepseek-chat',
   ai_enabled: '1',
   ai_persona: 'Warm, concise and knowledgeable about the High Atlas, Mount Toubkal and the Moroccan Sahara. Proud of Amazigh culture; sprinkles in a Tamazight word now and then (Azul = hello, Tanmirt = thank you).',
   email_language: 'English',
-  years_experience: '15',
-  happy_travellers: '12000',
+  years_experience: '20',
+  toubkal_summits: '100',
   base_url: process.env.BASE_URL || '',
 };
 
@@ -53,7 +54,11 @@ function seedIfEmpty() {
     const ins = db.prepare(`INSERT INTO tours(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`);
     for (const t of TOURS) ins.run(...cols.map(c => Array.isArray(t[c]) ? JSON.stringify(t[c]) : (t[c] ?? null)));
     applyPhotos(db);
+    applyPrices(db, { force: true });
+    applyVideos(db);
   }
+
+  if (!db.prepare('SELECT COUNT(*) n FROM team').get().n) applyTeam(db);
 
   if (!db.prepare('SELECT COUNT(*) n FROM testimonials').get().n) {
     const ins = db.prepare('INSERT INTO testimonials(name, country, text, tour, sort) VALUES(?,?,?,?,?)');
@@ -86,4 +91,37 @@ function applyPhotos(db, { force = false } = {}) {
   return n;
 }
 
-module.exports = { seedIfEmpty, applyPhotos };
+// Prices from mount-toubkal.com. Without force, only tours that have no group prices yet.
+function applyPrices(db, { force = false } = {}) {
+  const PRICES = require('./prices');
+  const upd = db.prepare("UPDATE tours SET price_eur = ?, price_winter_eur = ?, group_prices = ?, price_note = ?, group_size = '1–13' WHERE slug = ?");
+  let n = 0;
+  for (const [slug, p] of Object.entries(PRICES)) {
+    const t = db.prepare('SELECT group_prices FROM tours WHERE slug = ?').get(slug);
+    if (!t || (!force && t.group_prices && t.group_prices !== '[]')) continue;
+    upd.run(p.price, p.winter, JSON.stringify(p.tiers), p.note, slug); n++;
+  }
+  return n;
+}
+
+function applyTeam(db) {
+  const ins = db.prepare('INSERT INTO team(name, role, bio, photo, sort) VALUES(?,?,?,?,?)');
+  require('./team').forEach((m, i) => ins.run(m.name, m.role, m.bio || '', m.photo || '', i + 1));
+}
+
+// YouTube videos per tour (seed/videos.js). Only fills tours that have none.
+function applyVideos(db, { force = false } = {}) {
+  let VIDEOS = {}; try { VIDEOS = require('./videos'); } catch { return 0; }
+  let n = 0;
+  for (const [slug, list] of Object.entries(VIDEOS.tours || {})) {
+    const t = db.prepare('SELECT videos FROM tours WHERE slug = ?').get(slug);
+    if (!t || (!force && t.videos && t.videos !== '[]')) continue;
+    db.prepare('UPDATE tours SET videos = ? WHERE slug = ?').run(JSON.stringify(list), slug); n++;
+  }
+  const s = db.prepare("SELECT value FROM settings WHERE key = 'about_videos'").get();
+  if (VIDEOS.about && (force || !s || s.value === '[]' || !s.value))
+    db.prepare("INSERT INTO settings(key, value) VALUES('about_videos', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(VIDEOS.about));
+  return n;
+}
+
+module.exports = { seedIfEmpty, applyPhotos, applyPrices, applyTeam, applyVideos };

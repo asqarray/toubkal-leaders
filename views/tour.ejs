@@ -58,6 +58,28 @@ const alt = parseInt(String(tour.max_altitude || '').replace(/[^\d]/g, '')) || 0
         <div><h3 style="font-size:1.1rem;color:var(--terra)">Not included</h3><ul class="no"><% tour.excluded.forEach(i => { %><li><%= i %></li><% }) %></ul></div>
       </div>
 
+      <% const wFrom = pricing.winterFrom(tour); if (tour.group_prices.length || wFrom) { %>
+      <h2 class="reveal" style="margin-top:40px" id="prices">Prices</h2>
+      <div class="price-table reveal">
+        <table>
+          <thead><tr><th>Group size</th><th>Summer <small><%= seasons.summer %></small></th><% if (wFrom) { %><th>Winter <small><%= seasons.winter %></small></th><% } %></tr></thead>
+          <tbody>
+          <% if (tour.group_prices.length) { tour.group_prices.forEach(t => { %>
+            <tr><td><%= pricing.groupLabel(t) %></td><td><b><%= money(t.price) %></b></td><% if (wFrom) { %><td><b><%= money(t.winter || tour.price_winter_eur || t.price) %></b></td><% } %></tr>
+          <% }) } else { %>
+            <tr><td>Any group size</td><td><b><%= money(tour.price_eur) %></b></td><td><b><%= money(tour.price_winter_eur) %></b></td></tr>
+          <% } %>
+          </tbody>
+        </table>
+        <p class="note">Prices are per person. The booking form uses the price for your group size and the season of your start date.<% if (wFrom) { %> Winter climbs include a winter guide and crampons/ice-axe where needed.<% } %></p>
+      </div>
+      <% } %>
+
+      <% if (tour.videos.length) { %>
+      <h2 class="reveal" style="margin-top:40px">Watch: <%= tour.category === 'sahara' ? 'the desert' : tour.category === 'combo' ? 'mountains & desert' : 'the trail' %> on video</h2>
+      <%- include('partials/videos', { videos: tour.videos }) %>
+      <% } %>
+
       <% if (tour.gallery.length) { %><h2 style="margin-top:40px">Gallery</h2><div class="grid c3"><% tour.gallery.forEach(g => { %><img class="reveal zoom" src="<%= g %>" alt="<%= tour.title %>" loading="lazy" style="border-radius:14px;aspect-ratio:4/3;object-fit:cover"><% }) %></div><% } %>
 
       <% if (posts.length) { %><h2 style="margin-top:50px">Read before you go</h2><div class="grid c3"><% posts.forEach(p => { %><%- include('partials/post-card', { p }) %><% }) %></div><% } %>
@@ -65,8 +87,9 @@ const alt = parseInt(String(tour.max_altitude || '').replace(/[^\d]/g, '')) || 0
 
     <aside class="book-box reveal right" id="book">
       <div class="top"><small style="letter-spacing:.15em;text-transform:uppercase">From</small><br><b><%= money(tour.price_eur) %></b><% if (tour.old_price_eur) { %><s><%= money(tour.old_price_eur) %></s><% } %> <small>/ person</small>
+        <% if (pricing.winterFrom(tour)) { %><div style="font-size:.9rem;color:#f3e6cf;margin-top:4px">Winter (<%= seasons.winter %>) from <b style="font-size:1rem;color:#e9a23b"><%= money(pricing.winterFrom(tour)) %></b></div><% } %>
         <% if (tour.price_note) { %><div style="font-size:.85rem;color:#c6dccd;margin-top:4px"><%= tour.price_note %></div><% } %></div>
-      <form id="book-form" method="post" action="/book" data-price="<%= tour.price_eur %>" data-deposit="<%= s.deposit_percent || 30 %>" data-currency="<%= s.currency || 'EUR' %>">
+      <form id="book-form" method="post" action="/book" data-price="<%= tour.price_eur %>" data-winter-price="<%= tour.price_winter_eur || '' %>" data-tiers="<%= JSON.stringify(tour.group_prices) %>" data-winter-months="<%= pricing.winterMonths(s).join(',') %>" data-deposit="<%= s.deposit_percent || 30 %>" data-currency="<%= s.currency || 'EUR' %>">
         <input type="hidden" name="tour_id" value="<%= tour.id %>">
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="row2"><div class="field"><label>Start date</label><input type="date" name="start_date" required></div>
@@ -76,7 +99,7 @@ const alt = parseInt(String(tour.max_altitude || '').replace(/[^\d]/g, '')) || 0
         <div class="row2"><div class="field"><label>Phone / WhatsApp</label><input name="phone" autocomplete="tel"></div>
           <div class="field"><label>Country</label><input name="country" autocomplete="country-name"></div></div>
         <div class="field"><label>Message (optional)</label><textarea name="message" rows="2" placeholder="Hotel in Marrakech, dietary needs, questions…"></textarea></div>
-        <div class="total"><div><span>Total</span><b id="t-total">—</b></div><div class="dep"><span>Deposit today (<%= s.deposit_percent || 30 %>%)</span><span id="t-dep">—</span></div></div>
+        <div class="total"><div class="unit"><span id="t-unit-label">Per person</span><span id="t-unit">—</span></div><div><span>Total</span><b id="t-total">—</b></div><div class="dep"><span>Deposit today (<%= s.deposit_percent || 30 %>%)</span><span id="t-dep">—</span></div></div>
         <button class="btn" type="submit" style="justify-content:center">Reserve my place</button>
         <p class="note">No card needed. You'll receive an email with our bank details (IBAN) to pay the deposit. Balance paid on arrival.</p>
         <p class="note"><a href="#" data-open-chat>Questions? Chat with us →</a></p>

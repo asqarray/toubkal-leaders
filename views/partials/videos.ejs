@@ -1,0 +1,12 @@
+<%# YouTube videos as lightweight facades: a thumbnail until clicked, then a privacy-enhanced embed. %>
+<div class="videos reveal">
+  <% videos.filter(v => v && /^[\w-]{11}$/.test(v.id)).forEach(v => { %>
+  <figure class="video">
+    <button type="button" class="yt" data-yt="<%= v.id %>" aria-label="Play video: <%= v.title %>">
+      <img src="https://i.ytimg.com/vi/<%= v.id %>/hqdefault.jpg" alt="" loading="lazy">
+      <span class="play" aria-hidden="true"></span>
+    </button>
+    <figcaption><b><%= v.title %></b><% if (v.creator) { %><span>by <%= v.creator %> · <a href="https://www.youtube.com/watch?v=<%= v.id %>" target="_blank" rel="noopener">YouTube</a></span><% } %></figcaption>
+  </figure>
+  <% }) %>
+</div>

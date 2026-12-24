@@ -3,13 +3,14 @@
 <% if (saved) { %><div class="flash">Prices saved ✓</div><% } %>
 <form method="post" action="/admin/tours/prices" class="panel">
 <input type="hidden" name="_csrf" value="<%= csrf %>">
-<p class="muted">Change prices directly here and click <b>Save all prices</b>. "Was" price shows as a crossed-out promo price on the site.</p>
-<table class="list"><thead><tr><th></th><th>Tour</th><th>Category</th><th>Days</th><th>Price €/person</th><th>Was €</th><th>Status</th><th></th></tr></thead><tbody>
+<p class="muted">Change prices directly here and click <b>Save all prices</b>. "Was" price shows as a crossed-out promo price on the site. Group prices (by number of travellers) are edited inside each tour.</p>
+<table class="list"><thead><tr><th></th><th>Tour</th><th>Category</th><th>Days</th><th>Summer €/person</th><th>Winter €/person</th><th>Was €</th><th>Status</th><th></th></tr></thead><tbody>
 <% tours.forEach(t => { %><tr>
   <td><img src="<%= t.image %>" class="thumb" alt=""></td>
   <td><a href="/admin/tours/<%= t.id %>"><b><%= t.title %></b></a><br><small><a href="/tours/<%= t.slug %>" target="_blank">/tours/<%= t.slug %> ↗</a></small></td>
   <td><span class="tag"><%= t.category %></span></td><td><%= t.duration_days %></td>
   <td><input class="price-in" type="number" step="1" min="0" name="price_<%= t.id %>" value="<%= t.price_eur %>"></td>
+  <td><input class="price-in" type="number" step="1" min="0" name="winter_<%= t.id %>" value="<%= t.price_winter_eur ?? '' %>"></td>
   <td><input class="price-in" type="number" step="1" min="0" name="old_<%= t.id %>" value="<%= t.old_price_eur ?? '' %>"></td>
   <td><%= t.published ? '🟢 Live' : '⚪ Draft' %><%= t.featured ? ' ★' : '' %></td>
   <td><a class="btn sm ghost" href="/admin/tours/<%= t.id %>">Edit</a></td></tr><% }) %>

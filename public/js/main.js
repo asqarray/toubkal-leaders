@@ -101,16 +101,42 @@
   // ---- booking price calculator
   const bf = $('#book-form');
   if (bf) {
-    const price = parseFloat(bf.dataset.price), pct = parseFloat(bf.dataset.deposit), cur = bf.dataset.currency || 'EUR';
-    const fmt = n => new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur }).format(n);
+    // Same rules as src/pricing.js: group-size tier, then winter price if the start date is in a winter month.
+    const price = parseFloat(bf.dataset.price), winterPrice = parseFloat(bf.dataset.winterPrice) || 0;
+    const pct = parseFloat(bf.dataset.deposit), cur = bf.dataset.currency || 'EUR';
+    let tiers = []; try { tiers = JSON.parse(bf.dataset.tiers || '[]').filter(t => t && t.min).sort((a, b) => a.min - b.min); } catch {}
+    const winterMonths = (bf.dataset.winterMonths || '12,1,2,3').split(',').map(Number);
+    const fmt = n => new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+    const unitFor = (n, winter) => {
+      let tier = null;
+      if (tiers.length) tier = n < tiers[0].min ? tiers[0] : (tiers.find(t => n >= t.min && (!t.max || n <= t.max)) || tiers[tiers.length - 1]);
+      if (winter) { if (tier && tier.winter) return +tier.winter; if (winterPrice) return winterPrice; }
+      return tier && tier.price ? +tier.price : price;
+    };
     const calc = () => {
-      const n = Math.max(1, parseInt(bf.people.value, 10) || 1), total = price * n;
+      const n = Math.max(1, parseInt(bf.people.value, 10) || 1);
+      const m = /^\d{4}-(\d{2})/.exec(bf.start_date.value || '');
+      const winter = m ? winterMonths.includes(parseInt(m[1], 10)) : false;
+      const unit = unitFor(n, winter), total = Math.round(unit * n * 100) / 100;
+      $('#t-unit-label').textContent = m ? `Per person (${winter ? 'winter' : 'summer'} price)` : 'Per person';
+      $('#t-unit').textContent = fmt(unit);
       $('#t-total').textContent = fmt(total); $('#t-dep').textContent = fmt(Math.round(total * pct) / 100);
     };
-    bf.people.addEventListener('input', calc); calc();
+    bf.people.addEventListener('input', calc); bf.start_date.addEventListener('input', calc); bf.start_date.addEventListener('change', calc); calc();
     const d = bf.start_date; const t = new Date(); t.setDate(t.getDate() + 2); d.min = t.toISOString().slice(0, 10);
     bf.addEventListener('submit', () => { const b = bf.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Reserving…'; });
   }
+
+  // ---- YouTube facades: swap the thumbnail for the player on click
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.yt[data-yt]'); if (!b) return;
+    const id = b.dataset.yt; if (!/^[\w-]{11}$/.test(id)) return;
+    const f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+    f.title = b.getAttribute('aria-label') || 'YouTube video';
+    f.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+    f.allowFullscreen = true; b.replaceWith(f);
+  });
 
   // ---- copy buttons
   $$('[data-copy]').forEach(b => b.addEventListener('click', () => {

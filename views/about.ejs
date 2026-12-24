@@ -2,18 +2,18 @@
 <%- include('partials/header') %>
 <section class="page-hero" style="background-image:url(/img/photos/hero-villages.webp)">
   <div class="container"><div class="crumbs"><a href="/">Home</a> / About</div><span class="eyebrow" style="color:var(--saffron-2)">ⴰⵎⴰⵣⵉⵖ · free people</span>
-    <h1>We are the people of the mountain</h1><p class="lead">Toubkal Leaders is a family of Amazigh mountain guides, muleteers and cooks from the Imlil valley, at the foot of North Africa's highest peak.</p></div>
+    <h1>We are the people of the mountain</h1><p class="lead">A locally owned team of Amazigh mountain guides, muleteers, drivers, porters and cooks, raised in the Atlas Mountains at the foot of North Africa's highest peak.</p></div>
 </section>
 <div class="band"></div>
 <section class="section">
   <div class="container grid c2" style="align-items:center;gap:60px">
     <div class="reveal left prose">
-      <span class="eyebrow">Our story</span><h2>From muleteers to mountain leaders</h2>
-      <p>Our fathers carried trekkers' bags up to the Toubkal refuge on mules. We grew up on those paths — chasing goats, gathering walnuts, and watching travellers from every corner of the world arrive in our village.</p>
-      <p>Today we are <b>licensed mountain guides</b>, and we built Toubkal Leaders to welcome travellers the way our families always have: with honesty, safety and a pot of mint tea. When you trek with us, your money stays in the valley — with the guides, muleteers, cooks and families who make every journey possible.</p>
-      <p>From the summit of Toubkal to the dunes of the Sahara, we show you both worlds that shaped the Amazigh people.</p>
+      <span class="eyebrow">Our story</span><h2><%= parseInt(s.years_experience) || 20 %>+ years on the trails of the High Atlas</h2>
+      <p>It's all about mountain trekking in Morocco. That is what we were founded on and what we are still about: Berber villages, day trips from Marrakech, the summit of Toubkal, winter climbs, skiing, and the dunes of the Sahara.</p>
+      <p>We are <b>local people of Berber origin</b>, raised in the Atlas Mountains, with deep knowledge of the region and its culture. Our guides have experience of more than <b>175 different treks</b>, and our managing director has stood on the summit of Toubkal over <b>100 times</b>.</p>
+      <p>We remember that we are guests in the places we visit, so we travel in <b>small groups</b> to keep our impact low and make sure every journey benefits the guides, muleteers, cooks and families who make it possible.</p>
     </div>
-    <img class="reveal right" src="/img/photos/atlas-berber-villages-trek-3-days-1.webp" alt="A Berber village in the High Atlas" style="border-radius:24px;box-shadow:var(--shadow)">
+    <img class="reveal right" src="/img/team/team-group.webp" alt="A Toubkal Leaders group on the summit of Mount Toubkal in winter" style="border-radius:24px;box-shadow:var(--shadow);max-height:620px;object-fit:cover;width:100%">
   </div>
 </section>
 <section class="section dark tiled">
@@ -27,12 +27,27 @@
     </div>
   </div>
 </section>
-<section class="section">
-  <div class="container center">
-    <div class="reveal"><span class="eyebrow">Meet the team</span><h2>Your guides</h2><p class="lead">Add your team photos and bios in the admin panel (Admin → Media). Placeholders shown below.</p></div>
-    <div class="team stagger" style="margin-top:40px">
-      <% [['Lead mountain guide','ⵀ'],['Winter & M\'Goun specialist','ⵎ'],['Sahara tour leader','ⵙ'],['Mountain cook','ⴼ']].forEach(([r, l]) => { %><div class="member reveal"><div class="ph"><%= l %></div><h3 style="font-size:1.2rem">Guide name</h3><p style="color:var(--muted)"><%= r %></p></div><% }) %>
+<section class="section" id="team">
+  <div class="container">
+    <div class="center reveal"><span class="eyebrow">Meet the team</span><h2>Your guides</h2><p class="lead">Our guides are the secret behind our success: the people who will lead you, cook for you and keep you safe.</p></div>
+    <% const lead = team.find(m => m.bio && m.photo); if (lead) { %>
+    <div class="leader reveal" style="margin-top:40px">
+      <img src="<%= lead.photo %>" alt="<%= lead.name %>" loading="lazy">
+      <div class="prose"><span class="eyebrow"><%= lead.role %></span><h3 style="font-size:2rem;margin:.2em 0 .4em"><%= lead.name %></h3><p><%= lead.bio %></p></div>
+    </div>
+    <% } %>
+    <div class="team-grid stagger">
+      <% team.filter(m => m !== lead).forEach(m => { %><div class="member reveal">
+        <% if (m.photo) { %><img src="<%= m.photo %>" alt="<%= m.name %>" loading="lazy"><% } else { %><div class="ph"><%= m.name.trim()[0] %></div><% } %>
+        <div><h3><%= m.name %></h3><div class="role"><%= m.role %></div><% if (m.bio) { %><p><%= m.bio %></p><% } %></div>
+      </div><% }) %>
     </div>
   </div>
 </section>
+<% if (videos.length) { %>
+<section class="section" style="padding-top:0">
+  <div class="container"><div class="reveal"><span class="eyebrow">On video</span><h2>See where we walk</h2></div>
+  <%- include('partials/videos', { videos }) %></div>
+</section>
+<% } %>
 <%- include('partials/footer') %>

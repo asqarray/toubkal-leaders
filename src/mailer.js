@@ -65,6 +65,7 @@ ${row('Booking reference', esc(b.ref))}
 ${row('Tour', esc(b.tour_title))}
 ${row('Start date', esc(b.start_date))}
 ${row('Travellers', esc(b.people))}
+${b.unit_price_eur ? row('Price per person' + (b.season ? ` (${b.season === 'winter' ? 'winter' : 'summer'} season)` : ''), money(b.unit_price_eur, cur)) : ''}
 ${row('Total price', money(b.total_eur, cur))}
 ${row('Deposit to pay now (' + esc(s.deposit_percent || 30) + '%)', `<span style="color:#b5482c;font-size:18px">${money(b.deposit_eur, cur)}</span>`)}
 ${row('Balance (paid on arrival)', money(b.total_eur - b.deposit_eur, cur))}

@@ -51,9 +51,23 @@ CREATE TABLE IF NOT EXISTS media (
 CREATE TABLE IF NOT EXISTS testimonials (
   id INTEGER PRIMARY KEY, name TEXT, country TEXT, text TEXT, rating INTEGER DEFAULT 5,
   tour TEXT, published INTEGER DEFAULT 1, sort INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS team (
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, role TEXT, bio TEXT, photo TEXT,
+  published INTEGER DEFAULT 1, sort INTEGER DEFAULT 0);
 `);
 
-const JSON_FIELDS = ['highlights', 'itinerary', 'included', 'excluded', 'gallery'];
+// ---- migrations: add columns to databases created by older versions --------
+function addColumn(table, col, def) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
+  if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
+addColumn('tours', 'price_winter_eur', 'REAL');          // per-person price in the winter season
+addColumn('tours', 'group_prices', "TEXT DEFAULT '[]'"); // [{min,max,price,winter}] per person by group size
+addColumn('tours', 'videos', "TEXT DEFAULT '[]'");       // [{id,title,creator}] YouTube videos
+addColumn('bookings', 'season', 'TEXT');
+addColumn('bookings', 'unit_price_eur', 'REAL');
+
+const JSON_FIELDS = ['highlights', 'itinerary', 'included', 'excluded', 'gallery', 'group_prices', 'videos'];
 function parseTour(t) {
   if (!t) return t;
   const out = { ...t };

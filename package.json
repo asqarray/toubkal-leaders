@@ -10,7 +10,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "art": "node scripts/make-art.js",
-    "photos": "node scripts/apply-photos.js"
+    "photos": "node scripts/apply-photos.js",
+    "import-old-site": "node scripts/import-old-site.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

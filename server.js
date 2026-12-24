@@ -4,6 +4,7 @@ const path = require('path');
 const cookieSession = require('cookie-session');
 const crypto = require('crypto');
 const { db, getSettings, DATA_DIR } = require('./src/db');
+const pricing = require('./src/pricing');
 const fs = require('fs');
 require('./seed/seed').seedIfEmpty();
 
@@ -37,6 +38,8 @@ app.use((req, res, next) => {
   res.locals.s = s;
   res.locals.baseUrl = (s.base_url || process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   res.locals.reqPath = req.path;
+  res.locals.pricing = pricing;
+  res.locals.seasons = pricing.seasonLabels(s);
   res.locals.page = {};
   res.locals.money = (n) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: s.currency || 'EUR', minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 }).format(n || 0);
   res.locals.fmtDate = (d) => d ? new Date(String(d).replace(' ', 'T')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
