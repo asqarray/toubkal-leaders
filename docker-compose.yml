@@ -1,0 +1,18 @@
+# The website plus a Cloudflare Tunnel: no open ports, free HTTPS, Cloudflare in front.
+# Usage on the server:  cp .env.example .env  (fill it in)  →  docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on:
+      - app

@@ -212,7 +212,7 @@
     msgs.appendChild(typing); msgs.scrollTop = msgs.scrollHeight;
     try {
       const email = $('.email-bar input', chat)?.value;
-      const r = await fetch('/api/chat/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, content: text, after: lastId, email }) });
+      const r = await fetch('/api/chat/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, content: text, after: lastId, email, page: location.pathname }) });
       const data = await r.json();
       tmp.remove(); typing.remove();
       if (!r.ok) { const e = document.createElement('div'); e.className = 'msg assistant'; e.textContent = data.error || 'Error'; msgs.appendChild(e); return; }

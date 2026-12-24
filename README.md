@@ -46,6 +46,8 @@ On first start an admin account is created. If you didn't set `ADMIN_PASSWORD`, 
 
 ## Deploying
 
+**Launch with Cloudflare:** follow `docs/launch-cloudflare.md` (Docker + Cloudflare Tunnel, about €5/month).
+
 Any host that runs Node 22+ with a **persistent disk** will work (a VPS with PM2/nginx, Railway, Render, Fly.io…). Keep these folders on persistent storage:
 - `data/` — the database, session secret and outbox
 - `uploads/` — your photos
@@ -91,3 +93,7 @@ docs/keyword-analysis.md
 - **Team:** Admin → Team (shown on the About page). Seeded from the "Meet the team" page, with photos in `public/img/team/`.
 - **YouTube videos:** each tour has a list of creator videos (Admin → Tours → YouTube videos, one per line: `link | title | creator`). They appear on the tour page and the Treks/Sahara/Combined pages, and only load from YouTube when a visitor presses play. The starting list is in `seed/videos.js`.
 - `npm run import-old-site` brings an existing database up to date with all of the above (add `-- --force` to overwrite prices, photos and videos).
+
+## The chat assistant
+
+With a DeepSeek key (Admin → Settings → AI) the chat knows: every tour with its current summer, winter and group prices; the full itinerary and inclusions of the tour the guest is looking at; the team; booking, deposit and cancellation rules; today's season; the list of journal articles plus excerpts of the ones that match the question; and anything you write in **Company knowledge**. When it can't answer, or the guest asks for a person, it hands the chat to your Inbox and emails you.

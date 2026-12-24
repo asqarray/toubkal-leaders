@@ -34,6 +34,7 @@
   <label>DeepSeek API key <% if (s.deepseek_api_key_set) { %><small>(saved ✓ — leave empty to keep)</small><% } %><input type="password" name="deepseek_api_key" placeholder="sk-…" autocomplete="off"></label>
   <label>Model<select name="deepseek_model"><% ['deepseek-chat','deepseek-reasoner'].forEach(m => { %><option <%= s.deepseek_model === m ? 'selected' : '' %>><%= m %></option><% }) %></select></label>
   <label class="full">Assistant personality<textarea name="ai_persona" rows="3"><%= s.ai_persona %></textarea></label>
+  <label class="full">Company knowledge for the assistant <small>(facts the chat should know: pickup times and places, equipment rental, mules, food, payment, what to do on arrival in Marrakech… one fact per line)</small><textarea name="ai_knowledge" rows="8" placeholder="Pickup from Marrakech hotels at 8:00, about 1h30 to Imlil.&#10;Crampons and ice axe rental: included on winter tours.&#10;We can store luggage in Imlil for free."><%= s.ai_knowledge %></textarea></label>
   <label class="inline"><input type="checkbox" name="ai_enabled" <%= s.ai_enabled !== '0' ? 'checked' : '' %>> AI enabled</label>
   <% if (s.deepseek_api_key_set) { %><label class="inline"><input type="checkbox" name="clear_deepseek"> Remove saved key</label><% } %>
   <div class="full"><button type="button" class="btn ghost sm" id="test-ai">Test AI connection</button> <span id="test-ai-out" class="muted"></span></div>

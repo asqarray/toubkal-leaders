@@ -70,19 +70,58 @@ Seasons: winter prices apply in ${pricing.seasonLabels(s).winter}, summer prices
 Team: ${db.prepare('SELECT name, role FROM team WHERE published = 1 ORDER BY sort, id').all().map(m => `${m.name} (${m.role})`).join(', ') || 'local Amazigh guides'}. The managing director, Mohamed Ait Taleb, was born in Aroumd below Toubkal, is certified by the Royal Moroccan Federation of Ski and Mountain Guides and has summited Toubkal 100+ times.`;
 }
 
+// Full details of one tour (used when the guest is on that tour's page or names it).
+function tourDetails(t) {
+  const list = v => (Array.isArray(v) ? v : []).map(x => typeof x === 'string' ? x : [x.title, x.text || x.description].filter(Boolean).join(': ')).filter(Boolean);
+  const days = (Array.isArray(t.itinerary) ? t.itinerary : []).map((d, i) => `Day ${d.day || i + 1}: ${d.title || ''}${d.text || d.description ? ' — ' + (d.text || d.description) : ''}`);
+  return [`${t.title} (URL /tours/${t.slug})`, t.description && String(t.description).replace(/\s+/g, ' ').slice(0, 1500),
+    days.length && 'Itinerary:\n' + days.join('\n'), list(t.included).length && 'Included: ' + list(t.included).join('; '),
+    list(t.excluded).length && 'Not included: ' + list(t.excluded).join('; '), t.start_point && 'Start: ' + t.start_point,
+    t.group_size && 'Group size: ' + t.group_size, t.season && 'Best season: ' + t.season, t.price_note && 'Price note: ' + t.price_note].filter(Boolean).join('\n');
+}
+
+// Journal articles: a list of all of them, plus excerpts of the ones that best match the question.
+const STOP = new Set('the a an and or of to in on for is are be do does how what when where which who with my me i you we it can will from at by this that your our much many there their about'.split(' '));
+const words = str => String(str || '').toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w));
+function journalContext(question) {
+  const posts = db.prepare('SELECT slug, title, excerpt, content, keyword FROM posts WHERE published = 1').all();
+  const q = new Set(words(question));
+  const scored = posts.map(p => {
+    const head = words(p.title + ' ' + (p.keyword || '')), body = words(p.content);
+    const score = head.filter(w => q.has(w)).length * 3 + body.filter(w => q.has(w)).length / Math.max(30, body.length / 40);
+    return { p, score };
+  }).sort((a, b) => b.score - a.score);
+  const top = scored.filter(x => x.score >= 3).slice(0, 2).map(({ p }) =>
+    `### ${p.title} (URL /blog/${p.slug})\n${String(p.content).replace(/[#*>|]/g, ' ').replace(/\s+/g, ' ').slice(0, 2200)}`);
+  return { list: posts.map(p => `- ${p.title}: /blog/${p.slug}`).join('\n'), excerpts: top.join('\n\n') };
+}
+
 // ---- 1. Website chat assistant ---------------------------------------------
-async function chatReply(conversationId) {
+async function chatReply(conversationId, { page = '' } = {}) {
   const c = aiConfig();
   const s = c.s;
   const history = db.prepare('SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 20')
     .all(conversationId).reverse();
+  const lastQuestion = history.filter(m => m.role === 'user').slice(-2).map(m => m.content).join(' ');
+  const tours = db.prepare('SELECT * FROM tours WHERE published = 1').all().map(parseTour);
+  const slug = (page.match(/^\/tours\/([\w-]+)/) || [])[1];
+  const q = lastQuestion.toLowerCase();
+  const focus = tours.filter(t => t.slug === slug || q.includes(t.title.toLowerCase())).slice(0, 2);
+  const journal = journalContext(lastQuestion);
+  const today = new Date();
   const system = `You are "Amnay", the friendly AI travel assistant of ${s.site_name || 'Toubkal Leaders'}.
+Today is ${today.toISOString().slice(0, 10)} (${pricing.seasonFor(today.toISOString().slice(0, 10), s)} season prices apply now). The guest is viewing: ${page || 'the website'}.
 ${s.ai_persona || 'Warm, concise, knowledgeable about the High Atlas, Mount Toubkal and the Moroccan Sahara. Proud of Amazigh culture.'}
 ${companyContext(s)}
 
 Tours (only recommend these, quote these prices exactly, never invent prices or availability):
 ${catalogueContext()}
 
+${focus.length ? `Full details of the tour(s) the guest is looking at:\n${focus.map(tourDetails).join('\n\n')}\n` : ''}
+${s.ai_knowledge ? `Company knowledge from the team (trust this over anything else):\n${s.ai_knowledge}\n` : ''}
+Journal articles on the website (link the relevant one when it helps):
+${journal.list}
+${journal.excerpts ? `\nRelevant article excerpts:\n${journal.excerpts}\n` : ''}
 Rules:
 - Answer in the language the guest writes in. Keep answers under 120 words unless asked for detail.
 - Use short paragraphs or bullet points. Link tours as markdown links using the URL given.

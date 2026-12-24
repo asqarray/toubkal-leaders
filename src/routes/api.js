@@ -49,7 +49,7 @@ router.post('/chat/message', limit(30, 600e3), async (req, res) => {
   const wantsHuman = /\b(human|real person|agent|operator|speak to (someone|a person))\b/i.test(content);
   if (conv.mode === 'ai' && !wantsHuman && ai.aiAvailable()) {
     try {
-      const { text, handoff } = await ai.chatReply(conv.id);
+      const { text, handoff } = await ai.chatReply(conv.id, { page: String(req.body.page || '').slice(0, 200) });
       addMessage(conv.id, 'assistant', text);
       if (handoff) {
         db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
