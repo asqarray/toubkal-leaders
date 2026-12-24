@@ -82,6 +82,7 @@ router.get('/', (req, res) => {
   const bookings = db.prepare('SELECT * FROM bookings ORDER BY id DESC LIMIT 6').all();
   const convs = db.prepare("SELECT c.*, (SELECT content FROM messages m WHERE m.conversation_id = c.id AND m.role='user' ORDER BY id DESC LIMIT 1) last FROM conversations c WHERE status='open' ORDER BY updated_at DESC LIMIT 6").all();
   const s = getSettings();
+  const bankMsg = req.query.bank || '', bankValue = req.query.v || '';
   const checklist = [
     { ok: !!s.iban, label: 'Bank IBAN set (needed for deposit emails)', href: '/admin/settings#bank' },
     { ok: !!s.smtp_host || !!process.env.SMTP_HOST, label: 'Email (SMTP) configured', href: '/admin/settings#email' },
@@ -89,7 +90,7 @@ router.get('/', (req, res) => {
     { ok: !!s.phone, label: 'Phone / WhatsApp number', href: '/admin/settings#company' },
     { ok: db.prepare("SELECT COUNT(*) n FROM tours WHERE image LIKE '/uploads/%'").get().n > 0, label: 'Upload your own tour photos', href: '/admin/tours' },
   ];
-  res.render('admin/dashboard', { stats, bookings, convs, checklist });
+  res.render('admin/dashboard', { stats, bookings, convs, checklist, s, bankMsg, bankValue });
 });
 
 // ---------------------------------------------------------------- tours
@@ -231,7 +232,8 @@ router.get('/bookings', (req, res) => {
 router.get('/bookings/:id', (req, res, next) => {
   const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
   if (!booking) return next();
-  res.render('admin/booking', { booking, STATUSES, emailPreview: mailer.bookingEmailHtml(booking, getSettings(), booking.ai_note), msg: req.query.msg });
+  const jobs = db.prepare('SELECT * FROM email_jobs WHERE booking_id = ? ORDER BY send_at').all(booking.id);
+  res.render('admin/booking', { booking, STATUSES, jobs, AUTOMATIONS: require('../automation').AUTOMATIONS, emailPreview: mailer.bookingEmailHtml(booking, getSettings(), booking.ai_note), msg: req.query.msg });
 });
 router.post('/bookings/:id', (req, res) => {
   const b = req.body;
@@ -242,7 +244,10 @@ router.post('/bookings/:id', (req, res) => {
     .run(status, b.admin_notes || '', b.start_date || booking.start_date, parseInt(b.people, 10) || booking.people,
       parseFloat(b.total_eur) || booking.total_eur, parseFloat(b.deposit_eur) || booking.deposit_eur, booking.id);
   if (status !== booking.status && booking.conversation_id) addMessage(booking.conversation_id, 'system', `Status changed to ${status}.`);
-  if (b.notify && status !== booking.status) {
+  const automation = require('../automation');
+  if (status !== booking.status) automation.onStatusChange(booking, booking.status, status); else automation.syncBooking(booking.id);
+  const autoConfirm = automation.enabled(getSettings(), 'deposit_received') && booking.status === 'awaiting_deposit';
+  if (b.notify && status !== booking.status && !(autoConfirm && ['deposit_received', 'confirmed'].includes(status))) {
     const texts = {
       deposit_received: `We have received your deposit for ${booking.tour_title} (${booking.ref}). Your trip is confirmed — we will send final details a few days before departure.`,
       confirmed: `Your booking ${booking.ref} for ${booking.tour_title} on ${booking.start_date} is confirmed. We can't wait to welcome you!`,
@@ -422,11 +427,73 @@ router.post('/settings', (req, res) => {
     'smtp_host', 'smtp_port', 'smtp_user', 'smtp_secure', 'deepseek_model', 'deepseek_base_url', 'ai_persona', 'ai_knowledge', 'google_site_verification', 'bing_site_verification', 'email_language',
     'instagram', 'facebook', 'tripadvisor', 'youtube', 'tiktok', 'google_analytics_id', 'base_url', 'years_experience', 'toubkal_summits', 'winter_months'];
   for (const k of allowed) if (k in req.body) setSetting(k, String(req.body[k]).trim());
+  if (req.body.iban) { const chk = ibanCheck(req.body.iban); if (chk.ok) setSetting('iban', formatIban(chk.iban)); }
   setSetting('ai_enabled', req.body.ai_enabled ? '1' : '0');
   for (const k of SECRET_KEYS) if (req.body[k]) setSetting(k, String(req.body[k]).trim());
   if (req.body.clear_deepseek) setSetting('deepseek_api_key', '');
   res.redirect('/admin/settings?msg=saved');
 });
+// ---------------------------------------------------------------- email automations
+router.get('/automations', (req, res) => {
+  const automation = require('../automation');
+  const s = getSettings();
+  const stats = Object.fromEntries(db.prepare("SELECT kind, SUM(status='sent') sent, SUM(status='scheduled') scheduled FROM email_jobs GROUP BY kind").all().map(r => [r.kind, r]));
+  const upcoming = db.prepare(`SELECT j.*, b.ref, b.name bname, c.name cname FROM email_jobs j LEFT JOIN bookings b ON b.id = j.booking_id LEFT JOIN conversations c ON c.id = j.conversation_id
+    WHERE j.status = 'scheduled' ORDER BY j.send_at LIMIT 50`).all();
+  const recent = db.prepare(`SELECT j.*, b.ref, b.name bname, c.name cname FROM email_jobs j LEFT JOIN bookings b ON b.id = j.booking_id LEFT JOIN conversations c ON c.id = j.conversation_id
+    WHERE j.status != 'scheduled' ORDER BY COALESCE(j.sent_at, j.send_at) DESC LIMIT 40`).all();
+  const optouts = db.prepare('SELECT COUNT(*) n FROM email_optout').get().n;
+  res.render('admin/automations', { A: automation.AUTOMATIONS, s, stats, upcoming, recent, optouts, enabled: automation.enabled, delayOf: automation.delayOf,
+    cronUrl: `${res.locals.baseUrl}/api/cron?key=${automation.cronKey()}`, smtpOn: !!(s.smtp_host || process.env.SMTP_HOST), msg: req.query.msg });
+});
+router.post('/automations', (req, res) => {
+  const automation = require('../automation');
+  for (const k of Object.keys(automation.AUTOMATIONS)) {
+    setSetting('auto_' + k, req.body['on_' + k] ? '1' : '0');
+    if (('delay_' + k) in req.body) { const v = parseFloat(req.body['delay_' + k]); if (Number.isFinite(v) && v >= 0 && v <= 365) setSetting('auto_' + k + '_delay', String(v)); }
+  }
+  for (const k of ['review_url_google', 'tripadvisor', 'returning_offer']) if (k in req.body) setSetting(k, String(req.body[k]).trim().slice(0, 400));
+  automation.syncAll();
+  res.redirect('/admin/automations?msg=saved');
+});
+router.get('/automations/preview/:kind', async (req, res) => {
+  const automation = require('../automation');
+  if (!automation.AUTOMATIONS[req.params.kind]) return res.status(404).send('Unknown');
+  const lang = require('../i18n').CODES.includes(req.query.lang) ? req.query.lang : 'en';
+  const out = await automation.preview(req.params.kind, lang);
+  if (out.skip) return res.type('html').send(`<p style="font:16px system-ui;padding:30px;color:#7a5a3a">${mailer.esc(out.skip)}</p>`);
+  res.type('html').send(`<div style="font:14px system-ui;background:#2a1d14;color:#f3e6cf;padding:10px 16px">To: ${mailer.esc(out.to)}<br>Subject: <b>${mailer.esc(out.subject)}</b></div>` + out.html);
+});
+router.post('/automations/jobs/:id/:action', async (req, res) => {
+  const automation = require('../automation');
+  const job = db.prepare('SELECT * FROM email_jobs WHERE id = ?').get(req.params.id);
+  if (job && job.status === 'scheduled') {
+    if (req.params.action === 'cancel') db.prepare("UPDATE email_jobs SET status = 'cancelled', error = 'cancelled by admin' WHERE id = ?").run(job.id);
+    if (req.params.action === 'send') { db.prepare("UPDATE email_jobs SET send_at = datetime('now', '-1 second') WHERE id = ?").run(job.id); await automation.runDue(); }
+  }
+  const back = (req.get('referer') || '').match(/\/admin\/bookings\/\d+/);
+  res.redirect(back ? back[0] + '#emails' : '/admin/automations?msg=' + req.params.action);
+});
+
+// Bank details for the deposit email, editable from the dashboard. The IBAN is checked (ISO 13616 mod-97) before saving.
+function ibanCheck(raw) {
+  const iban = String(raw || '').replace(/[\s-]+/g, '').toUpperCase();
+  if (!iban) return { iban: '', ok: true };
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return { iban, ok: false };
+  const digits = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, c => String(c.charCodeAt(0) - 55));
+  let rem = 0; for (const ch of digits) rem = (rem * 10 + Number(ch)) % 97;
+  return { iban, ok: rem === 1 };
+}
+const formatIban = iban => iban.replace(/(.{4})/g, '$1 ').trim();
+router.post('/bank', (req, res) => {
+  const b = req.body, chk = ibanCheck(b.iban);
+  if (!chk.ok && !b.force) return res.redirect('/admin?bank=invalid&v=' + encodeURIComponent(String(b.iban || '').slice(0, 60)) + '#bank');
+  setSetting('iban', chk.iban ? formatIban(chk.iban) : '');
+  for (const k of ['account_holder', 'bank_name', 'swift', 'deposit_percent', 'deposit_deadline_days'])
+    if (k in b) setSetting(k, String(b[k]).trim().slice(0, 120));
+  res.redirect('/admin?bank=saved#bank');
+});
+
 router.post('/settings/password', (req, res) => {
   const user = db.prepare('SELECT * FROM admins WHERE id = ?').get(req.session.admin.id);
   if (!bcrypt.compareSync(String(req.body.current || ''), user.password_hash)) return res.redirect('/admin/settings?msg=badpass');

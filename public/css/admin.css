@@ -99,3 +99,14 @@ body.login { display: grid; place-items: center; background: var(--primary) url(
 .login-box { background: rgba(255,250,241,.97); padding: 36px; border-radius: 20px; width: min(380px, 92vw); text-align: center; box-shadow: 0 30px 60px -20px rgba(0,0,0,.5); }
 .login-box h1 { justify-content: center; margin: 10px 0 0; } .login-box p { color: var(--muted); margin-top: 0; } .login-box label { text-align: left; } .login-box img { margin: 0 auto; } .login-box .btn { width: 100%; justify-content: center; }
 .prose-admin h2 { font-size: 1.4rem; } .prose-admin h3 { color: var(--terra); }
+.bank-panel.needs { border: 2px solid #e9a23b; box-shadow: 0 0 0 4px rgba(233,162,59,.15); }
+.tag.ok { background: #e0f3d8; color: #2f5a1e; } .tag.warn { background: #fbe6c4; color: #8a5a12; }
+label.inline { display: inline-flex; gap: 6px; align-items: center; font-weight: 400; }
+.auto-card { display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; padding: 16px 0; border-bottom: 1px solid #eadcc2; }
+.auto-card:last-child { border-bottom: 0; }
+.auto-card h3 { margin: 0; font-size: 1.05rem; } .auto-card p { margin: 4px 0 0; }
+.auto-card .ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.auto-card input[type=number] { width: 70px; }
+.st.scheduled { background: #e3ecf7; color: #234a7a; } .st.sent { background: #e0f3d8; color: #2f5a1e; }
+.st.cancelled, .st.skipped { background: #eee; color: #666; } .st.failed { background: #f7dcd8; color: #8a2a1e; }
+.email-frame { width: 100%; height: 760px; border: 1px solid #e2cfa9; border-radius: 12px; background: #fff; }

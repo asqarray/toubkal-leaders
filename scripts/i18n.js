@@ -49,7 +49,7 @@ function contentStrings() {
 // Strings written in the code (page titles, emails, chat, scripts) rather than visible in a page.
 function codeStrings() {
   const out = new Set(i18n.JS_KEYS);
-  const files = ['src/routes/public.js', 'src/routes/api.js', 'src/mailer.js', 'views/partials/head.ejs', 'server.js'];
+  const files = ['src/routes/public.js', 'src/routes/api.js', 'src/mailer.js', 'src/automation.js', 'src/emails/layout.js', 'views/partials/head.ejs', 'server.js'];
   const pats = [/\b(?:title|description|intro|h1):\s*'((?:[^'\\]|\\.){4,})'/g, /\b(?:t|T|lab|res\.locals\.t)\('((?:[^'\\]|\\.){2,})'/g,
     /\btt\(lang, '((?:[^'\\]|\\.){2,})'/g, /\bi18n\.t\((?:lang|input\.lang), '((?:[^'\\]|\\.){2,})'/g];
   for (const f of files) {
@@ -58,7 +58,9 @@ function codeStrings() {
   }
   const s = Object.fromEntries(db.prepare('SELECT key, value FROM settings').all().map(r => [r.key, r.value]));
   if (s.cancellation_policy) out.add(s.cancellation_policy);
-  out.add('From {0} pp.'); out.add('Play video'); out.add('by {name}');
+  out.add('From {0} pp.');
+  for (const list of Object.values(require('../src/automation').PACK)) list.forEach(k => out.add(k));
+  ['You are unsubscribed', 'This link is not valid', 'You will not receive review requests or follow-up emails from us any more. Emails about a trip you book are still sent.', 'Please use the link from the latest email, or contact us.', 'Unsubscribed', 'Link not valid'].forEach(k => out.add(k)); out.add('Play video'); out.add('by {name}');
   ['Booking {ref} — {tour}, {date}, {people}.', '{n} travellers', '{n} traveller', 'We have emailed you the details at {email} (check your spam folder too).',
    'Price per person (winter season):', 'Price per person (summer season):', 'Booking {ref}'].forEach(k => out.add(k));
   return [...out];

@@ -105,3 +105,21 @@ With a DeepSeek key (Admin → Settings → AI) the chat knows: every tour with 
 - **Buttons, menus and labels** come from `locales/fr.json`, `nl.json`, `de.json`, `es.json`. After changing text in the templates run `npm run i18n` (with the site running and a DeepSeek key) to translate new strings.
 - **Chat, trip planner and booking emails** follow the visitor's language.
 - Fresh installs load the ready-made translations from `seed/translations.json`. Refresh that file with `npm run i18n -- --content --export`.
+
+## Email automation (MJML)
+
+Emails are designed with [MJML](https://github.com/mjmlio/mjml), the open-source email framework by Mailjet, so they look right in Gmail, Outlook, Apple Mail and on phones. All emails are sent in the language the guest used on the website. Configure everything in **Admin → Email automation**:
+
+| Email | When | To |
+|---|---|---|
+| Booking confirmation with IBAN | at once | guest |
+| Deposit reminder (with bank details) | 3 days after booking, if the deposit hasn't arrived | guest |
+| Deposit overdue alert | 6 days after booking | you |
+| Trip confirmed | when you mark the deposit as received | guest |
+| Pre-departure guide (meeting point, packing list for the trip and season, AI weather tip) | 14 days before | guest |
+| Final reminder (contacts, balance) | 2 days before | guest |
+| Thank you + review request + next trip idea | 2 days after the trip | guest (unsubscribe link) |
+| Chat follow-up written by AI | 24 h after a chat where the visitor left an email but didn't book | guest (unsubscribe link) |
+| Contact form auto-reply | at once | guest |
+
+Timings can be changed or any email turned off; each booking page shows its email timeline with "Send now" and "Cancel". Due emails are sent every minute; if the host puts the app to sleep, add a cron job that opens the private `/api/cron?key=…` address shown on the automation page every 15 minutes. Code: `src/automation.js` (rules and content) and `src/emails/layout.js` (design).

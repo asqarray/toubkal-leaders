@@ -14,7 +14,7 @@ Hostinger runs Node.js web apps on its web hosting and Cloud plans (check that *
 | Name | Value |
 |---|---|
 | `NODE_ENV` | `production` |
-| `BASE_URL` | `https://toubkal-leaders.com` |
+| `BASE_URL` | `https://toubkalleader.com` |
 | `ADMIN_PASSWORD` | a long password (used on the first start only) |
 | `DATA_DIR` | a folder **outside** the app, e.g. `/home/uXXXXXXX/toubkal-data/data` |
 | `UPLOADS_DIR` | e.g. `/home/uXXXXXXX/toubkal-data/uploads` |
@@ -35,3 +35,15 @@ Hostinger runs Node.js web apps on its web hosting and Cloud plans (check that *
 - Change the admin password.
 - Back up `toubkal-data/` weekly (File Manager → compress → download).
 - Updates: push to GitHub, then **Redeploy** in hPanel (or turn on auto-deploy).
+
+
+## Automatic emails (cron job)
+
+The site sends its automatic emails (deposit reminders, pre-departure guides, review requests…) by itself every minute. Hostinger can pause a Node.js app when nobody visits, so add a safety net:
+
+1. In **Admin → Email automation**, copy the private address at the bottom of the page (it looks like `https://toubkalleader.com/api/cron?key=…`).
+2. In hPanel, open **Advanced → Cron Jobs**, choose "Custom", every 15 minutes, and use the command `curl -s "PASTE-THE-ADDRESS-HERE" > /dev/null`.
+
+## Email sending with your Hostinger mailbox
+
+In hPanel → **Emails**, create `info@toubkalleader.com`. Then in **Admin → Settings → Email**: host `smtp.hostinger.com`, port `465`, secure on, user `info@toubkalleader.com` and the mailbox password. Press "Send test email".

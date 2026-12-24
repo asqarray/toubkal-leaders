@@ -27,6 +27,13 @@ function publicMessages(convId, after = 0) {
     .all(convId, after);
 }
 
+// For an external scheduler (Hostinger cron job or a Cloudflare cron) in case the app sleeps between visits.
+router.get('/cron', async (req, res) => {
+  const automation = require('../automation');
+  if (String(req.query.key || '') !== automation.cronKey()) return res.status(403).json({ error: 'bad key' });
+  res.json(await automation.runDue({ limit: 50 }));
+});
+
 router.post('/chat/start', limit(10, 3600e3), (req, res) => {
   const existing = byToken(req.body.token);
   if (existing) return res.json({ token: existing.token, messages: publicMessages(existing.id), mode: existing.mode });
@@ -49,6 +56,7 @@ router.post('/chat/message', limit(30, 600e3), async (req, res) => {
       .run(String(req.body.email).slice(0, 160), String(req.body.name || '').slice(0, 120) || null, conv.id);
   }
   addMessage(conv.id, 'user', content);
+  require('../automation').syncConversation(conv.id);
 
   const wantsHuman = /\b(human|real person|agent|operator|speak to (someone|a person))\b/i.test(content);
   if (conv.mode === 'ai' && !wantsHuman && ai.aiAvailable()) {

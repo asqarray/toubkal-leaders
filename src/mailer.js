@@ -22,7 +22,7 @@ function transport(s) {
 
 async function send({ to, subject, html, text, replyTo }) {
   const s = getSettings();
-  const from = s.mail_from || `"${s.site_name || 'Toubkal Leaders'}" <${s.email || 'no-reply@toubkal-leaders.com'}>`;
+  const from = s.mail_from || `"${s.site_name || 'Toubkal Leaders'}" <${s.email || 'no-reply@toubkalleader.com'}>`;
   const t = transport(s);
   if (!t) {
     const dir = path.join(DATA_DIR, 'outbox');
@@ -43,22 +43,10 @@ function tt(lang, template, vars = {}) {
 }
 const LOCALE = lang => (i18n.LANGS[lang] || i18n.LANGS.en).locale;
 
-// Amazigh-styled email shell (inline styles for email-client compatibility).
-function shell(s, inner, lang = 'en') {
-  return `<!doctype html><html lang="${lang}"><body style="margin:0;background:#f3e6cf;font-family:Georgia,'Times New Roman',serif;color:#2a1d14">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f3e6cf;padding:24px 0"><tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fffaf1;border-radius:14px;overflow:hidden;border:1px solid #e2cfa9">
-<tr><td style="background:#1e4632;padding:26px 30px;color:#f3e6cf">
-  <div style="font-size:30px;color:#e9a23b;line-height:1">ⵣ</div>
-  <div style="font-size:24px;letter-spacing:2px;margin-top:6px">${esc((s.site_name || 'Toubkal Leaders').toUpperCase())}</div>
-  <div style="font-size:12px;letter-spacing:3px;color:#e9a23b;margin-top:4px">${esc(tt(lang, 'TREKS · SAHARA · AMAZIGH HOSPITALITY'))}</div>
-</td></tr>
-<tr><td style="height:10px;background:repeating-linear-gradient(90deg,#b5482c 0 14px,#e9a23b 14px 28px,#4f6b3a 28px 42px,#1e4632 42px 56px)"></td></tr>
-<tr><td style="padding:30px;font-size:16px;line-height:1.6">${inner}</td></tr>
-<tr><td style="background:#2a1d14;color:#e2cfa9;padding:20px 30px;font-size:13px;line-height:1.6">
-  ${esc(s.site_name || 'Toubkal Leaders')} · ${esc(s.address || 'Imlil, High Atlas, Morocco')}<br>
-  ${s.phone ? `${esc(tt(lang, 'Phone / WhatsApp'))}: ${esc(s.phone)} · ` : ''}${esc(s.email || '')}
-</td></tr></table></td></tr></table></body></html>`;
+// Every email uses the MJML layout in src/emails/layout.js (responsive, works in Gmail/Outlook/Apple Mail).
+const { layout } = require('./emails/layout');
+function shell(s, inner, lang = 'en', opts = {}) {
+  return layout({ s, lang, body: inner, T: x => tt(lang, x), ...opts });
 }
 
 function bookingEmailHtml(b, s, aiNote) {
@@ -97,7 +85,7 @@ ${row(lab('Payment reference'), `<span style="color:#e9a23b">${esc(b.ref)}</span
 <p style="font-size:14px;color:#7a5a3a">${T('Please put the reference {ref} on the transfer and pay within {days} days. Then reply to this email with your transfer receipt.', { ref: `<b>${esc(b.ref)}</b>`, days: esc(s.deposit_deadline_days || 5) })} ${esc(T(s.cancellation_policy || ''))}</p>
 ${s.payment_instructions_extra ? `<p style="font-size:14px">${esc(s.payment_instructions_extra)}</p>` : ''}
 <p>${s.phone ? T('Questions? Just reply to this email or message us on WhatsApp at {phone}.', { phone: esc(s.phone) }) : esc(T('Questions? Just reply to this email.'))}</p>
-<p>${esc(T('Tanmirt (thank you) and see you in the mountains,'))}<br><b>${esc(s.signature_name || T('The Toubkal Leaders team'))}</b></p>`;
+<p>${esc(T('Tanmirt (thank you) and see you in the mountains,'))}<br><b>${esc(T(s.signature_name || 'The Toubkal Leaders team'))}</b></p>`;
   return shell(s, inner, lang);
 }
 
@@ -126,4 +114,4 @@ async function sendReply(to, name, text) {
   return send({ to, subject: `Your message to ${s.site_name || 'Toubkal Leaders'}`, html: shell(s, inner), text });
 }
 
-module.exports = { send, sendBookingEmail, notifyAdmin, sendReply, bookingEmailHtml, esc, money };
+module.exports = { send, sendBookingEmail, notifyAdmin, sendReply, bookingEmailHtml, esc, money, tt, LOCALE, shell };

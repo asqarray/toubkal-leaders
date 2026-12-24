@@ -9,6 +9,7 @@ const { createConversation, addMessage } = require('../chat');
 
 const i18n = require('../i18n');
 const tr = require('../translate');
+const automation = require('../automation');
 const router = express.Router();
 const CATEGORY_PAGES = {
   trek: { title: 'Mount Toubkal & High Atlas Treks', h1: 'High Atlas Treks', path: '/treks',
@@ -116,6 +117,7 @@ router.post('/book', async (req, res, next) => {
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref, viewKey, tour.id, tour.title, date, people, name, email,
       String(b.phone || '').slice(0, 40), String(b.country || '').slice(0, 60), String(b.message || '').slice(0, 2000), total, deposit, conv.id, season, unit, req.lang);
     const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(Number(r.lastInsertRowid));
+    automation.syncBooking(booking.id);
 
     // Respond fast; email + AI personalisation run right after.
     res.redirect(`/booking/${ref}?k=${viewKey}`);
@@ -198,12 +200,21 @@ router.post('/contact', (req, res) => {
   if (!name || !email || !message) return res.redirect('/contact');
   const conv = createConversation({ name: String(name).slice(0, 120), email: String(email).slice(0, 160), channel: 'contact' });
   addMessage(conv.id, 'user', `${subject ? `[${String(subject).slice(0, 150)}] ` : ''}${String(message).slice(0, 5000)}`);
-  db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
+  db.prepare("UPDATE conversations SET mode = 'human', lang = ? WHERE id = ?").run(req.lang, conv.id);
+  automation.contactReceived(conv.id);
   mailer.notifyAdmin(`New message from ${name}`, `<p><b>${mailer.esc(name)}</b> &lt;${mailer.esc(email)}&gt;</p><p>${mailer.esc(message)}</p>`).catch(() => {});
   res.redirect('/contact?sent=1');
 });
 
 // ---------------------------------------------------------------- SEO
+// Unsubscribe link in the review / follow-up emails (booking emails are always sent).
+router.get('/email/unsubscribe', (req, res) => {
+  const ok = automation.optOut(String(req.query.e || ''), String(req.query.t || ''));
+  res.status(ok ? 200 : 400).render('message', { page: { title: ok ? 'Unsubscribed' : 'Link not valid', noindex: true },
+    title: ok ? 'You are unsubscribed' : 'This link is not valid', back: '/',
+    text: ok ? 'You will not receive review requests or follow-up emails from us any more. Emails about a trip you book are still sent.' : 'Please use the link from the latest email, or contact us.' });
+});
+
 router.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /booking/\nDisallow: /api/\nDisallow: /*?q=\nSitemap: ${res.locals.baseUrl}/sitemap.xml\n`);
 });

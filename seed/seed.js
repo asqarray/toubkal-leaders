@@ -11,7 +11,7 @@ const DEFAULT_SETTINGS = {
   tagline: 'Mount Toubkal treks & Sahara tours with local Amazigh guides',
   phone: process.env.COMPANY_PHONE || '+212 671 455 266',
   whatsapp: process.env.COMPANY_WHATSAPP || '212671455266',
-  email: process.env.COMPANY_EMAIL || 'info@toubkal-leaders.com',
+  email: process.env.COMPANY_EMAIL || 'info@toubkalleader.com',
   address: 'Aroumd (Armed) 42152, Imlil, High Atlas, Morocco',
   admin_notify_email: process.env.ADMIN_EMAIL || '',
   signature_name: 'The Toubkal Leaders team',

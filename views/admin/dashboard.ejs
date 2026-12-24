@@ -8,6 +8,22 @@
   <div class="kpi"><small>Tours</small><b><%= stats.tours %></b></div>
   <div class="kpi"><small>Blog posts</small><b><%= stats.posts %></b></div>
 </div>
+<div class="panel bank-panel <%= s.iban ? '' : 'needs' %>" id="bank">
+  <h2>🏦 Bank details for deposits <% if (s.iban) { %><span class="tag ok">✓ ready</span><% } else { %><span class="tag warn">needed</span><% } %></h2>
+  <p class="muted">These details go into every booking email so guests can transfer the deposit, and into the deposit reminders.</p>
+  <% if (bankMsg === 'saved') { %><p class="flash ok">Saved. New booking emails will show these details.</p><% } %>
+  <% if (bankMsg === 'invalid') { %><p class="flash err">This IBAN doesn't pass the bank check: a letter or digit may be wrong. Check it and try again, or tick "Save anyway".</p><% } %>
+  <form method="post" action="/admin/bank" class="grid2">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label>Account holder<input name="account_holder" value="<%= s.account_holder %>" placeholder="Name on the bank account"></label>
+    <label>Bank name<input name="bank_name" value="<%= s.bank_name %>" placeholder="e.g. Attijariwafa Bank"></label>
+    <label style="grid-column:1/-1">IBAN<input name="iban" value="<%= bankValue || s.iban %>" placeholder="MA64 0000 0000 0000 0000 0000 000" style="font-family:monospace;font-size:1.1rem;letter-spacing:1px" autocomplete="off" spellcheck="false"></label>
+    <label>SWIFT / BIC<input name="swift" value="<%= s.swift %>" style="font-family:monospace" placeholder="e.g. BCMAMAMC"></label>
+    <label>Deposit (%)<input name="deposit_percent" type="number" min="0" max="100" value="<%= s.deposit_percent || 30 %>"></label>
+    <label>Days to pay the deposit<input name="deposit_deadline_days" type="number" min="1" max="60" value="<%= s.deposit_deadline_days || 5 %>"></label>
+    <div style="align-self:end"><button class="btn">Save bank details</button> <% if (bankMsg === 'invalid') { %><label class="inline"><input type="checkbox" name="force" value="1"> Save anyway</label><% } %></div>
+  </form>
+</div>
 <% if (checklist.some(c => !c.ok)) { %>
 <div class="panel"><h2>Setup checklist</h2><ul class="check"><% checklist.forEach(c => { %><li class="<%= c.ok ? 'ok' : '' %>"><a href="<%= c.href %>"><%= c.ok ? '✓' : '○' %> <%= c.label %></a></li><% }) %></ul></div>
 <% } %>
