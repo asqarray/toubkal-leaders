@@ -74,6 +74,8 @@ async function collect() {
   for (const u of urls) for (const t of i18n.extractStrings(await get(u))) { const k = i18n.normalize(t).key; found.set(k, (found.get(k) || 0) + 1); }
   for (const t of codeStrings()) found.set(i18n.normalize(t).key, 99);
   // Only skip long content sentences: short labels ("Duration", "{0} days") are also used by the interface.
+  // Language names in the switcher always stay in their own language.
+  for (const L of Object.values(i18n.LANGS)) { found.delete(L.name); found.delete(L.short); }
   const content = new Set([...contentStrings()].filter(k => k.split(' ').length >= 7));
   const MONTH = /\{\d+\} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \{\d+\}/;
   const keys = [...found.keys()].filter(k => !content.has(k) && !MONTH.test(k) && !/ – photo \{\d+\}$/.test(k) && !(/ From \{\d+\} pp\.$/.test(k) && k !== 'From {0} pp.') && /\p{L}{2}/u.test(k) && !/^https?:|@|^\/[\w-]|^[\p{Lu}\s·&]+$/u.test(k.replace(/\{\d+\}/g, '')) && k.length < 600);
