@@ -46,7 +46,7 @@ On first start an admin account is created. If you didn't set `ADMIN_PASSWORD`, 
 
 ## Deploying
 
-**Launch with Cloudflare:** follow `docs/launch-cloudflare.md` (Docker + Cloudflare Tunnel, about €5/month).
+**Launch:** on Hostinger web hosting follow `docs/launch-hostinger.md`; on any VPS follow `docs/launch-cloudflare.md` (Docker + Cloudflare Tunnel).
 
 Any host that runs Node 22+ with a **persistent disk** will work (a VPS with PM2/nginx, Railway, Render, Fly.io…). Keep these folders on persistent storage:
 - `data/` — the database, session secret and outbox
