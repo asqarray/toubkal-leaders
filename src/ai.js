@@ -97,14 +97,14 @@ function journalContext(question) {
 }
 
 // ---- 1. Website chat assistant ---------------------------------------------
-async function chatReply(conversationId, { page = '' } = {}) {
+async function chatReply(conversationId, { page = '', lang = 'en' } = {}) {
   const c = aiConfig();
   const s = c.s;
   const history = db.prepare('SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 20')
     .all(conversationId).reverse();
   const lastQuestion = history.filter(m => m.role === 'user').slice(-2).map(m => m.content).join(' ');
   const tours = db.prepare('SELECT * FROM tours WHERE published = 1').all().map(parseTour);
-  const slug = (page.match(/^\/tours\/([\w-]+)/) || [])[1];
+  const slug = (page.replace(/^\/(fr|nl|de|es)(?=\/)/, '').match(/^\/tours\/([\w-]+)/) || [])[1];
   const q = lastQuestion.toLowerCase();
   const focus = tours.filter(t => t.slug === slug || q.includes(t.title.toLowerCase())).slice(0, 2);
   const journal = journalContext(lastQuestion);
@@ -122,6 +122,7 @@ ${s.ai_knowledge ? `Company knowledge from the team (trust this over anything el
 Journal articles on the website (link the relevant one when it helps):
 ${journal.list}
 ${journal.excerpts ? `\nRelevant article excerpts:\n${journal.excerpts}\n` : ''}
+Language: the guest is using the ${lang === 'en' ? 'English' : LANG_NAMES[lang]} version of the website.${lang !== 'en' ? ` Reply in ${LANG_NAMES[lang]} unless the guest writes in another language. Every internal link must start with /${lang} (for example /${lang}/tours/toubkal-trek-3-days or /${lang}/blog/toubkal-packing-list), and translate tour names naturally.` : ''}
 Rules:
 - Answer in the language the guest writes in. Keep answers under 120 words unless asked for detail.
 - Use short paragraphs or bullet points. Link tours as markdown links using the URL given.
@@ -144,7 +145,7 @@ async function bookingNote(booking, tour) {
   const prompt = `Write a warm 2–3 sentence personal welcome paragraph (plain text, no greeting line, no sign-off) for a guest who just booked.
 Guest: ${booking.name} from ${booking.country || 'abroad'}. Tour: ${tour ? tour.title : booking.tour_title}, starting ${booking.start_date}, ${booking.people} traveller(s).
 Guest message: "${(booking.message || '').slice(0, 500)}"
-Mention one concrete, useful tip for this specific trip and season (e.g. clothing, acclimatisation, what to expect). Sound like a proud Amazigh mountain guide. Do not mention money or bank details. Language: ${s.email_language || 'English'}.`;
+Mention one concrete, useful tip for this specific trip and season (e.g. clothing, acclimatisation, what to expect). Sound like a proud Amazigh mountain guide. Do not mention money or bank details. Language: ${booking.lang && booking.lang !== 'en' ? (LANG_NAMES[booking.lang] || 'English') : (s.email_language || 'English')}.`;
   return complete([{ role: 'user', content: prompt }], { temperature: 0.8, max_tokens: 250, timeoutMs: 20000 });
 }
 
@@ -184,11 +185,12 @@ async function draftAdminReply(conversationId) {
 }
 
 // ---- 6. AI trip planner on the homepage ------------------------------------
-async function planTrip({ days, month, interests, level, people }) {
+async function planTrip({ days, month, interests, level, people, lang = 'en' }) {
   const prompt = `A traveller wants a Morocco trip. Days available: ${days || '?'}; month: ${month || '?'}; travellers: ${people || '?'}; fitness: ${level || '?'}; interests: ${interests || '?'}.
 From ONLY these tours, recommend the best 1–3 (or a combination fitting the days):
 ${catalogueContext()}
-Return ONLY JSON: {"intro":"1-2 sentences","picks":[{"slug":"tour-slug","why":"one sentence"}],"tips":["season/packing tip","..."]}`;
+Return ONLY JSON: {"intro":"1-2 sentences","picks":[{"slug":"tour-slug","why":"one sentence"}],"tips":["season/packing tip","..."]}
+Write intro, why and tips in ${lang === 'en' ? 'English' : LANG_NAMES[lang]}. Keep the slugs exactly as given.`;
   const text = await complete([{ role: 'user', content: prompt }], { temperature: 0.5, max_tokens: 700, json: true, timeoutMs: 40000 });
   return parseJSON(text);
 }
@@ -210,4 +212,34 @@ function planTripFallback({ days, interests = '', level }) {
   };
 }
 
-module.exports = { aiAvailable, complete, chatReply, bookingNote, generatePost, rewrite, draftAdminReply, planTrip, planTripFallback };
+// ---- Translation of site content -------------------------------------------
+const LANG_NAMES = { fr: 'French', nl: 'Dutch', de: 'German', es: 'Spanish (Spain)' };
+async function translateFields(fields, lang, kind = 'content') {
+  const s = getSettings();
+  const system = `You are a professional travel translator and SEO copywriter. Translate the JSON values from English into ${LANG_NAMES[lang] || lang} for the website of ${s.site_name || 'Toubkal Leaders'}, a team of local Amazigh mountain guides in Imlil, Morocco (Mount Toubkal treks and Sahara desert tours).
+Rules:
+- Return ONLY a JSON object with exactly the same keys and the same structure (arrays stay arrays with the same length, objects keep their keys).
+- Keep Markdown formatting exactly: headings (#), lists, bold, tables, line breaks. Keep link targets like (/tours/...) or (/blog/...) unchanged, translate only the link text.
+- Keep numbers, prices (€), altitudes, dates, phone numbers and emails unchanged.
+- Keep proper names: Toubkal, Imlil, Aroumd, Ouanoukrim, M'Goun, Erg Chebbi, Erg Chigaga, Merzouga, Zagora, Aït Benhaddou, Tizi n'Tichka, Toubkal Leaders, Amnay, people's names.
+- Write natural, warm, native-sounding text, not literal. Use the words native speakers actually search for (for example French "ascension du Toubkal", German "Toubkal Besteigung", Dutch "Toubkal beklimmen", Spanish "subir al Toubkal").
+- "meta_title": at most 60 characters. "meta_description": at most 155 characters.
+- Use the formal "vous"/"Sie"/"u"/"usted" register only where the English addresses the reader formally; otherwise use a friendly tone (French vous, German Sie, Dutch je, Spanish tú).`;
+  const out = await complete([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(fields) }],
+    { temperature: 0.3, max_tokens: 8000, json: true, timeoutMs: 240000 });
+  const data = parseJSON(out);
+  const res = {};
+  for (const k of Object.keys(fields)) if (data[k] !== undefined && data[k] !== null && data[k] !== '') res[k] = data[k];
+  return res;
+}
+
+// Interface strings: { "English text": "" } → { "English text": "translation" }. Keeps {0} placeholders.
+async function translateStrings(strings, lang) {
+  const system = `Translate website interface strings from English into ${LANG_NAMES[lang] || lang} for a Moroccan trekking and Sahara tour company (Toubkal Leaders). Return ONLY a JSON object mapping each original English string (key, unchanged) to its translation.
+Keep placeholders like {0}, {1} exactly. Keep emojis, symbols (→ € · ✓ ▾ ⵣ) and Tifinagh letters. Keep proper names (Toubkal, Imlil, Sahara, Amnay, Toubkal Leaders, WhatsApp). Keep it short like real website buttons and labels. Use a friendly tone (French vous, German Sie, Dutch je, Spanish tú).`;
+  const out = await complete([{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(Object.fromEntries(strings.map(k => [k, '']))) }],
+    { temperature: 0.2, max_tokens: 8000, json: true, timeoutMs: 240000 });
+  return parseJSON(out);
+}
+
+module.exports = { translateFields, translateStrings, LANG_NAMES, aiAvailable, complete, chatReply, bookingNote, generatePost, rewrite, draftAdminReply, planTrip, planTripFallback };

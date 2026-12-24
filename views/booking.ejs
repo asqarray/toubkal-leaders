@@ -3,11 +3,12 @@
 <section class="section" style="padding-top:150px">
   <div class="container" style="max-width:860px">
     <div class="center"><div class="big-yaz">ⵣ</div><span class="eyebrow">Azul <%= booking.name.split(' ')[0] %>!</span><h1 style="font-size:2.6rem">Your place is reserved</h1>
-    <p class="lead">Booking <b><%= booking.ref %></b> — <%= booking.tour_title %>, <%= fmtDate(booking.start_date) %>, <%= booking.people %> traveller<%= booking.people > 1 ? 's' : '' %>.
-    We've emailed you the details at <b><%= booking.email %></b> (check your spam folder too).</p></div>
+    <% const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); %>
+    <p class="lead"><%- t('Booking {ref} — {tour}, {date}, {people}.').replace('{ref}', '<b>' + esc(booking.ref) + '</b>').replace('{tour}', esc(tourTitle)).replace('{date}', esc(fmtDate(booking.start_date))).replace('{people}', esc(t(booking.people > 1 ? '{n} travellers' : '{n} traveller').replace('{n}', booking.people))) %>
+    <%- t('We have emailed you the details at {email} (check your spam folder too).').replace('{email}', '<b>' + esc(booking.email) + '</b>') %></p></div>
     <div class="grid c2" style="margin-top:40px;align-items:start">
       <div class="feature"><h3>Your trip</h3>
-        <p><% if (booking.unit_price_eur) { %>Price per person (<%= booking.season === 'winter' ? 'winter' : 'summer' %> season): <b><%= money(booking.unit_price_eur) %></b><br><% } %>Total: <b><%= money(booking.total_eur) %></b><br>Deposit (<%= s.deposit_percent || 30 %>%): <b style="color:var(--terra)"><%= money(booking.deposit_eur) %></b><br>Balance on arrival: <b><%= money(booking.total_eur - booking.deposit_eur) %></b></p>
+        <p><% if (booking.unit_price_eur) { %><%= t(booking.season === 'winter' ? 'Price per person (winter season):' : 'Price per person (summer season):') %> <b><%= money(booking.unit_price_eur) %></b><br><% } %>Total: <b><%= money(booking.total_eur) %></b><br>Deposit (<%= s.deposit_percent || 30 %>%): <b style="color:var(--terra)"><%= money(booking.deposit_eur) %></b><br>Balance on arrival: <b><%= money(booking.total_eur - booking.deposit_eur) %></b></p>
         <h3 style="margin-top:20px">Next steps</h3>
         <ol style="color:var(--muted);padding-left:20px"><li>Transfer the deposit within <%= s.deposit_deadline_days || 5 %> days using the reference <b><%= booking.ref %></b>.</li><li>Reply to our email with your transfer receipt.</li><li>We confirm and send your pre-departure pack.</li></ol>
       </div>

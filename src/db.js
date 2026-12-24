@@ -57,10 +57,18 @@ CREATE TABLE IF NOT EXISTS team (
 `);
 
 // ---- migrations: add columns to databases created by older versions --------
+// Translations of tours, articles and team members (one row per item and language).
+db.exec(`CREATE TABLE IF NOT EXISTS translations (
+  kind TEXT NOT NULL, ref_id INTEGER NOT NULL, lang TEXT NOT NULL, data TEXT NOT NULL DEFAULT '{}',
+  src_hash TEXT, edited INTEGER DEFAULT 0, updated_at TEXT DEFAULT (datetime('now')),
+  PRIMARY KEY (kind, ref_id, lang))`);
+
 function addColumn(table, col, def) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
   if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
+addColumn('bookings', 'lang', "TEXT DEFAULT 'en'");          // language the guest booked in
+addColumn('conversations', 'lang', "TEXT DEFAULT 'en'");
 addColumn('tours', 'price_winter_eur', 'REAL');          // per-person price in the winter season
 addColumn('tours', 'group_prices', "TEXT DEFAULT '[]'"); // [{min,max,price,winter}] per person by group size
 addColumn('tours', 'videos', "TEXT DEFAULT '[]'");       // [{id,title,creator}] YouTube videos

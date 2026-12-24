@@ -97,3 +97,11 @@ docs/keyword-analysis.md
 ## The chat assistant
 
 With a DeepSeek key (Admin → Settings → AI) the chat knows: every tour with its current summer, winter and group prices; the full itinerary and inclusions of the tour the guest is looking at; the team; booking, deposit and cancellation rules; today's season; the list of journal articles plus excerpts of the ones that match the question; and anything you write in **Company knowledge**. When it can't answer, or the guest asks for a person, it hands the chat to your Inbox and emails you.
+
+## Languages (English, French, Dutch, German, Spanish)
+
+- Each language has its own address: `/` (English), `/fr`, `/nl`, `/de`, `/es` — with `hreflang` tags, a multilingual sitemap and a language switcher in the header. Visitors whose browser is set to one of these languages see a one-time suggestion to switch.
+- **Tours, articles and team** are translated with AI and stored in the database. See and edit them in **Admin → Translations**. When you change an English tour or article, its translations refresh automatically in the background; versions you edit by hand are never overwritten.
+- **Buttons, menus and labels** come from `locales/fr.json`, `nl.json`, `de.json`, `es.json`. After changing text in the templates run `npm run i18n` (with the site running and a DeepSeek key) to translate new strings.
+- **Chat, trip planner and booking emails** follow the visitor's language.
+- Fresh installs load the ready-made translations from `seed/translations.json`. Refresh that file with `npm run i18n -- --content --export`.

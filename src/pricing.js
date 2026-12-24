@@ -69,10 +69,11 @@ function groupLabel(t) {
   return `${t.min}–${t.max} people`;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // "Dec–Mar" style label for the winter season, and the complement for summer.
-function seasonLabels(settings) {
+function seasonLabels(settings, locale) {
   const w = winterMonths(settings);
+  const MONTHS = locale ? Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(2026, i, 15)).replace(/\.$/, '')) : MONTHS_EN;
   const runs = list => {
     const set = new Set(list); if (!set.size) return '';
     let start = list.find(m => !set.has(m === 1 ? 12 : m - 1)) ?? list[0];

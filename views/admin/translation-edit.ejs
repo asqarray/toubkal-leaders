@@ -1,0 +1,21 @@
+<%- include('_top', { title: 'Edit translation' }) %>
+<% const L = { fr: 'French', nl: 'Dutch', de: 'German', es: 'Spanish' }[lang]; const kindName = { tour: 'Tour', post: 'Article', team: 'Team member' }[kind]; %>
+<p><a href="/admin/translations">← All translations</a></p>
+<h1><%= L %> · <%= row.title || row.name %> <small class="muted" style="font-size:1rem"><%= kindName %></small></h1>
+<% if (saved === '1') { %><div class="flash ok">Saved. This translation is now marked as edited by you, so AI won't overwrite it.</div><% } %>
+<% if (saved === 'ai') { %><div class="flash ok">Translated with AI. Check it and edit anything you like.</div><% } %>
+<% if (err) { %><div class="flash err"><%= err %></div><% } %>
+<% if (status === 'outdated' || status === 'edited-outdated') { %><div class="flash">The English text changed since this translation was made.</div><% } %>
+<% if (kind !== 'team') { %><p><a target="_blank" href="/<%= lang %>/<%= kind === 'tour' ? 'tours' : 'blog' %>/<%= row.slug %>">View the <%= L %> page ↗</a></p><% } %>
+<form method="post" class="panel"><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% fields.forEach(f => { const long = /description|content|bio|itinerary|summary|excerpt|highlights|included|excluded/.test(f); %>
+  <div class="grid2" style="margin-bottom:14px">
+    <label><%= f.replace(/_/g, ' ') %> · English<textarea rows="<%= long ? (f === 'content' || f === 'description' || f === 'itinerary' ? 14 : 5) : 2 %>" readonly style="background:#f7f4ef"><%= asText(src[f]) %></textarea></label>
+    <label><%= f.replace(/_/g, ' ') %> · <%= L %><textarea name="f_<%= f %>" rows="<%= long ? (f === 'content' || f === 'description' || f === 'itinerary' ? 14 : 5) : 2 %>"><%= asText(data[f]) %></textarea></label>
+  </div><% }) %>
+  <p class="muted">Lists: one item per line. Itinerary: keep the [ { "title": …, "text": … } ] structure. Empty fields show the English text.</p>
+  <div class="row"><button class="btn" name="action" value="save">Save my version</button>
+    <button class="btn ghost" name="action" value="ai" <%= aiOn ? '' : 'disabled' %> onclick="return confirm('Replace this translation with a new AI translation?')">✨ Re-translate with AI</button>
+    <button class="btn red sm" name="action" value="delete" onclick="return confirm('Delete this translation? The English text will be shown instead.')">Delete</button></div>
+</form>
+<%- include('_bottom') %>

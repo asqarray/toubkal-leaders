@@ -418,3 +418,17 @@ h3 { font-size: 1.4rem; }
 .leader { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 40px; align-items: center; margin-bottom: 50px; }
 .leader img { width: 100%; border-radius: 24px; box-shadow: var(--shadow); aspect-ratio: 1; object-fit: cover; }
 @media (max-width: 760px) { .leader { grid-template-columns: 1fr; } .price-table th, .price-table td { padding: 10px 10px; } }
+
+/* ---- Language switcher & suggestion bar ---- */
+.lang-switch { position: relative; }
+.lang-btn { background: rgba(255,255,255,.12); color: inherit; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 7px 12px; font: 700 .85rem/1 inherit; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+.site-header.solid .lang-btn, .site-header.scrolled .lang-btn { border-color: rgba(255,255,255,.35); }
+.lang-menu { position: absolute; right: 0; top: calc(100% + 8px); background: #fff; color: var(--ink, #1d2b22); border-radius: 14px; box-shadow: 0 18px 40px rgba(0,0,0,.18); padding: 6px; min-width: 160px; display: none; z-index: 60; }
+.lang-switch.open .lang-menu, .lang-switch:focus-within .lang-menu { display: block; }
+@media (hover: hover) { .lang-switch:hover .lang-menu { display: block; } .lang-switch::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 10px; } }
+.lang-menu a { display: block; padding: 9px 12px; border-radius: 10px; color: inherit; text-decoration: none; font-weight: 600; }
+.lang-menu a:hover { background: var(--sand, #f3e7d3); }
+.lang-menu a.on { background: var(--green, #1e4632); color: #fff; }
+.lang-suggest { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; z-index: 70; background: var(--green, #1e4632); color: #fff; border-radius: 999px; padding: 10px 12px 10px 18px; display: flex; gap: 12px; align-items: center; box-shadow: 0 14px 34px rgba(0,0,0,.25); font-weight: 600; max-width: calc(100% - 24px); }
+.lang-suggest a { background: var(--saffron, #e9a23b); color: #1d2b22; border-radius: 999px; padding: 7px 14px; text-decoration: none; font-weight: 800; white-space: nowrap; }
+.lang-suggest button { background: none; border: 0; color: #fff; font-size: 1.2rem; cursor: pointer; opacity: .8; }

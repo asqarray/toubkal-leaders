@@ -11,7 +11,9 @@
       <li><a href="/about" class="<%= reqPath === '/about' ? 'active' : '' %>">About</a></li>
       <li><a href="/contact" class="<%= reqPath === '/contact' ? 'active' : '' %>">Contact</a></li>
     </ul>
-    <div class="nav-cta"><a class="btn gold sm" href="/tours">Book a trip</a><button class="burger" aria-label="Menu">☰</button></div>
+    <div class="nav-cta"><div class="lang-switch"><button type="button" class="lang-btn" aria-haspopup="true" aria-label="Language"><span aria-hidden="true">🌐</span> <%= langInfo.short %></button>
+      <div class="lang-menu"><% Object.entries(LANGS).forEach(([c, l]) => { %><a hreflang="<%= c %>" lang="<%= c %>" class="<%= c === lang ? 'on' : '' %>" data-lang="<%= c %>" href="<%= baseUrl + (c === 'en' ? reqPath : '/' + c + (reqPath === '/' ? '' : reqPath)) %>"><%= l.name %></a><% }) %></div></div>
+      <a class="btn gold sm" href="/tours">Book a trip</a><button class="burger" aria-label="Menu">☰</button></div>
   </div>
 </header>
 <main id="main">

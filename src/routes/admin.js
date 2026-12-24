@@ -9,6 +9,7 @@ const { marked } = require('marked');
 const { db, parseTour, getSettings, setSetting, slugify, JSON_FIELDS } = require('../db');
 const pricing = require('../pricing');
 const ai = require('../ai');
+const translate = require('../translate');
 const mailer = require('../mailer');
 const { addMessage } = require('../chat');
 const { KEYWORDS } = require('../../seed/keywords');
@@ -158,6 +159,7 @@ router.post('/tours/save', upload.fields([{ name: 'image_file', maxCount: 1 }, {
     if (/UNIQUE/.test(e.message)) return res.status(400).send('Another tour already uses this URL slug. Go back and change it.');
     throw e;
   }
+  translate.refreshLater('tour', id);
   res.redirect(`/admin/tours/${id}?saved=1`);
 });
 router.post('/tours/:id/duplicate', (req, res) => {
@@ -169,7 +171,7 @@ router.post('/tours/:id/duplicate', (req, res) => {
   const id = db.prepare(`INSERT INTO tours(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`).run(...cols.map(c => t[c])).lastInsertRowid;
   res.redirect(`/admin/tours/${id}`);
 });
-router.post('/tours/:id/delete', (req, res) => { db.prepare('DELETE FROM tours WHERE id = ?').run(req.params.id); res.redirect('/admin/tours'); });
+router.post('/tours/:id/delete', (req, res) => { db.prepare('DELETE FROM tours WHERE id = ?').run(req.params.id); translate.remove('tour', Number(req.params.id)); res.redirect('/admin/tours'); });
 
 // ---------------------------------------------------------------- blog
 router.get('/posts', (req, res) => {
@@ -197,9 +199,10 @@ router.post('/posts/save', upload.single('image_file'), (req, res) => {
     if (/UNIQUE/.test(e.message)) return res.status(400).send('Another post already uses this URL slug. Go back and change it.');
     throw e;
   }
+  translate.refreshLater('post', id);
   res.redirect(`/admin/posts/${id}?saved=1`);
 });
-router.post('/posts/:id/delete', (req, res) => { db.prepare('DELETE FROM posts WHERE id = ?').run(req.params.id); res.redirect('/admin/posts'); });
+router.post('/posts/:id/delete', (req, res) => { db.prepare('DELETE FROM posts WHERE id = ?').run(req.params.id); translate.remove('post', Number(req.params.id)); res.redirect('/admin/posts'); });
 
 // ---------------------------------------------------------------- keywords / SEO
 router.get('/seo', (req, res) => {
@@ -341,11 +344,57 @@ router.get('/team', (req, res) => res.render('admin/team', { items: db.prepare('
 router.post('/team', upload.single('photo_file'), (req, res) => {
   const b = req.body;
   const photo = req.file ? registerUpload(req.file) : (b.photo || '');
-  if (b.delete) db.prepare('DELETE FROM team WHERE id = ?').run(b.delete);
-  else if (b.id) db.prepare('UPDATE team SET name=?, role=?, bio=?, photo=?, sort=?, published=? WHERE id=?')
-    .run(b.name, b.role, b.bio, photo, parseInt(b.sort, 10) || 0, b.published ? 1 : 0, b.id);
-  else if (b.name) db.prepare('INSERT INTO team(name, role, bio, photo, sort) VALUES(?,?,?,?,?)').run(b.name, b.role, b.bio, photo, parseInt(b.sort, 10) || 0);
+  if (b.delete) { db.prepare('DELETE FROM team WHERE id = ?').run(b.delete); translate.remove('team', Number(b.delete)); }
+  else if (b.id) { db.prepare('UPDATE team SET name=?, role=?, bio=?, photo=?, sort=?, published=? WHERE id=?')
+    .run(b.name, b.role, b.bio, photo, parseInt(b.sort, 10) || 0, b.published ? 1 : 0, b.id); translate.refreshLater('team', Number(b.id)); }
+  else if (b.name) translate.refreshLater('team', Number(db.prepare('INSERT INTO team(name, role, bio, photo, sort) VALUES(?,?,?,?,?)').run(b.name, b.role, b.bio, photo, parseInt(b.sort, 10) || 0).lastInsertRowid));
   res.redirect('/admin/team');
+});
+
+// ---------------------------------------------------------------- translations
+const LANG_LIST = require('../i18n').OTHER;
+router.get('/translations', (req, res) => {
+  const items = translate.allItems().map(it => ({ ...it, st: Object.fromEntries(LANG_LIST.map(l => [l, translate.status(it.kind, it.row, l)])) }));
+  const counts = {}; for (const it of items) for (const st of Object.values(it.st)) counts[st] = (counts[st] || 0) + 1;
+  res.render('admin/translations', { items, langs: LANG_LIST, counts, job: translate.job, aiOn: ai.aiAvailable(), msg: req.query.msg });
+});
+router.get('/translations/status', (req, res) => res.json(translate.job));
+router.post('/translations/run', async (req, res) => {
+  try { await translate.runJob(); res.redirect('/admin/translations'); }
+  catch (e) { res.redirect('/admin/translations?msg=' + encodeURIComponent(e.message)); }
+});
+const KINDS = ['tour', 'post', 'team'];
+const asText = v => Array.isArray(v) ? (v.every(x => typeof x === 'string') ? v.join('\n') : JSON.stringify(v, null, 2)) : (v ?? '');
+router.get('/translations/:kind/:id/:lang', (req, res, next) => {
+  const { kind, lang } = req.params, id = Number(req.params.id);
+  if (!KINDS.includes(kind) || !LANG_LIST.includes(lang)) return next();
+  const row = translate.loadRow(kind, id); if (!row) return next();
+  const src = translate.sourceFields(kind, row), tr = translate.get(kind, id, lang);
+  res.render('admin/translation-edit', { kind, id, lang, row, fields: Object.keys(src), src, data: tr ? tr.data : {}, asText,
+    status: translate.status(kind, row, lang), aiOn: ai.aiAvailable(), saved: req.query.saved, err: req.query.err });
+});
+router.post('/translations/:kind/:id/:lang', async (req, res, next) => {
+  const { kind, lang } = req.params, id = Number(req.params.id);
+  if (!KINDS.includes(kind) || !LANG_LIST.includes(lang)) return next();
+  const back = `/admin/translations/${kind}/${id}/${lang}`;
+  const row = translate.loadRow(kind, id); if (!row) return next();
+  const src = translate.sourceFields(kind, row);
+  if (req.body.action === 'ai') {
+    try { await translate.translateOne(kind, id, lang); return res.redirect(back + '?saved=ai'); }
+    catch (e) { return res.redirect(back + '?err=' + encodeURIComponent(e.message.slice(0, 200))); }
+  }
+  if (req.body.action === 'delete') { translate.removeLang(kind, id, lang); return res.redirect('/admin/translations'); }
+  const data = {};
+  for (const f of Object.keys(src)) {
+    const v = String(req.body['f_' + f] ?? '').replace(/\r\n/g, '\n');
+    if (!v.trim()) continue;
+    if (Array.isArray(src[f])) {
+      if (src[f].every(x => typeof x === 'string')) data[f] = v.split('\n').map(x => x.trim()).filter(Boolean);
+      else { try { const j = JSON.parse(v); if (Array.isArray(j)) data[f] = j; } catch { return res.redirect(back + '?err=' + encodeURIComponent(`"${f}" is not valid JSON. Keep the [ { "title": …, "text": … } ] structure.`)); } }
+    } else data[f] = v;
+  }
+  translate.save(kind, id, lang, data, { srcHash: translate.hash(src), edited: 1 });
+  res.redirect(back + '?saved=1');
 });
 
 // ---------------------------------------------------------------- testimonials

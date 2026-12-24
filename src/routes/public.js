@@ -7,6 +7,8 @@ const ai = require('../ai');
 const mailer = require('../mailer');
 const { createConversation, addMessage } = require('../chat');
 
+const i18n = require('../i18n');
+const tr = require('../translate');
 const router = express.Router();
 const CATEGORY_PAGES = {
   trek: { title: 'Mount Toubkal & High Atlas Treks', h1: 'High Atlas Treks', path: '/treks',
@@ -19,7 +21,7 @@ const CATEGORY_PAGES = {
 
 function renderMd(md) { return marked.parse(md || ''); }
 
-function relatedPosts(text, limit = 3, excludeId = 0) {
+function relatedPosts(text, limit = 3, excludeId = 0, lang = 'en') {
   const words = String(text).toLowerCase().match(/toubkal|sahara|merzouga|desert|atlas|imlil|amazigh|berber|mgoun|zagora|chigaga|winter|camel/g) || [];
   const all = db.prepare('SELECT id, slug, title, excerpt, image, category, keyword, published_at FROM posts WHERE published = 1 AND id != ? ORDER BY published_at DESC').all(excludeId);
   const scored = all.map(p => {
@@ -27,15 +29,15 @@ function relatedPosts(text, limit = 3, excludeId = 0) {
     return { p, score: words.reduce((n, w) => n + (hay.includes(w) ? 1 : 0), 0) };
   });
   scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, limit).map(x => x.p);
+  return scored.slice(0, limit).map(x => tr.localize('post', x.p, lang));
 }
 
 // ---------------------------------------------------------------- home
 router.get('/', (req, res) => {
-  const featured = db.prepare('SELECT * FROM tours WHERE published = 1 AND featured = 1 ORDER BY sort, id LIMIT 6').all().map(parseTour);
-  const treks = db.prepare("SELECT * FROM tours WHERE published = 1 AND category = 'trek' ORDER BY sort, id LIMIT 3").all().map(parseTour);
-  const sahara = db.prepare("SELECT * FROM tours WHERE published = 1 AND category = 'sahara' ORDER BY sort, id LIMIT 3").all().map(parseTour);
-  const posts = db.prepare('SELECT * FROM posts WHERE published = 1 ORDER BY published_at DESC LIMIT 3').all();
+  const featured = db.prepare('SELECT * FROM tours WHERE published = 1 AND featured = 1 ORDER BY sort, id LIMIT 6').all().map(parseTour).map(tr.localizer('tour', req.lang));
+  const treks = db.prepare("SELECT * FROM tours WHERE published = 1 AND category = 'trek' ORDER BY sort, id LIMIT 3").all().map(parseTour).map(tr.localizer('tour', req.lang));
+  const sahara = db.prepare("SELECT * FROM tours WHERE published = 1 AND category = 'sahara' ORDER BY sort, id LIMIT 3").all().map(parseTour).map(tr.localizer('tour', req.lang));
+  const posts = db.prepare('SELECT * FROM posts WHERE published = 1 ORDER BY published_at DESC LIMIT 3').all().map(tr.localizer('post', req.lang));
   const testimonials = db.prepare('SELECT * FROM testimonials WHERE published = 1 ORDER BY sort, id LIMIT 6').all();
   res.render('home', { featured, treks, sahara, posts, testimonials, page: { canonical: '/', preload: '/img/photos/toubkal-trek-3-days-1.webp',
     description: 'Climb Mount Toubkal (4,167 m) and sleep under Sahara stars with local Amazigh guides from Imlil. 2–7 day treks and desert tours, honest prices, small groups.' } });
@@ -45,8 +47,8 @@ router.get('/', (req, res) => {
 function listTours(category) {
   return (req, res) => {
     const tours = category
-      ? db.prepare('SELECT * FROM tours WHERE published = 1 AND category = ? ORDER BY sort, id').all(category).map(parseTour)
-      : db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort, id').all().map(parseTour);
+      ? db.prepare('SELECT * FROM tours WHERE published = 1 AND category = ? ORDER BY sort, id').all(category).map(parseTour).map(tr.localizer('tour', req.lang))
+      : db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort, id').all().map(parseTour).map(tr.localizer('tour', req.lang));
     const meta = CATEGORY_PAGES[category] || { title: 'All Treks & Sahara Tours in Morocco', h1: 'All our journeys', path: '/tours',
       intro: 'Every trek and desert tour we run — led by local Amazigh guides, priced honestly, built around you.' };
     res.render('tours', { tours, meta, category, page: { title: meta.title, description: meta.intro, canonical: meta.path } });
@@ -58,22 +60,22 @@ router.get('/sahara-tours', listTours('sahara'));
 router.get('/mountains-and-sahara', listTours('combo'));
 
 // Add "From €X." to a tour's search description when there's room: prices in snippets raise clicks.
-function withPrice(desc, tour) {
+function withPrice(desc, tour, t = x => x, money = n => '€' + n) {
   const d = String(desc || '').trim();
-  if (/€/.test(d) || !tour.price_eur) return d;
-  const extra = ` From €${Math.round(tour.price_eur)} pp.`;
+  if (/€/.test(d) || !tour.price_eur) return d;  // already mentions a price
+  const extra = ' ' + t('From {0} pp.').replace('{0}', money(Math.round(tour.price_eur)));
   return d.length + extra.length <= 160 ? d.replace(/\.?$/, '.') + extra : d;
 }
 
 router.get('/tours/:slug', (req, res, next) => {
-  const tour = parseTour(db.prepare('SELECT * FROM tours WHERE slug = ? AND published = 1').get(req.params.slug));
+  const tour = tr.localize('tour', parseTour(db.prepare('SELECT * FROM tours WHERE slug = ? AND published = 1').get(req.params.slug)), req.lang);
   if (!tour) return next();
   const related = db.prepare('SELECT * FROM tours WHERE published = 1 AND category = ? AND id != ? ORDER BY sort LIMIT 3')
-    .all(tour.category, tour.id).map(parseTour);
+    .all(tour.category, tour.id).map(parseTour).map(tr.localizer('tour', req.lang));
   res.render('tour', {
     tour, related, descriptionHtml: renderMd(tour.description),
-    posts: relatedPosts(`${tour.title} ${tour.category}`, 3),
-    page: { title: tour.meta_title || tour.title, description: withPrice(tour.meta_description || tour.summary, tour),
+    posts: relatedPosts(`${tour.slug} ${tour.category}`, 3, 0, req.lang),
+    page: { title: tour.meta_title || tour.title, description: withPrice(tour.meta_description || tour.summary, tour, res.locals.t, res.locals.money),
       image: tour.image, canonical: `/tours/${tour.slug}`, keywords: tour.keywords },
   });
 });
@@ -110,9 +112,9 @@ router.post('/book', async (req, res, next) => {
     const conv = createConversation({ name, email, channel: 'booking' });
     addMessage(conv.id, 'user', `New booking ${ref}: ${tour.title} on ${date} for ${people} traveller(s).\n${b.message ? 'Message: ' + b.message : ''}`);
 
-    const r = db.prepare(`INSERT INTO bookings(ref, view_key, tour_id, tour_title, start_date, people, name, email, phone, country, message, total_eur, deposit_eur, conversation_id, season, unit_price_eur)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref, viewKey, tour.id, tour.title, date, people, name, email,
-      String(b.phone || '').slice(0, 40), String(b.country || '').slice(0, 60), String(b.message || '').slice(0, 2000), total, deposit, conv.id, season, unit);
+    const r = db.prepare(`INSERT INTO bookings(ref, view_key, tour_id, tour_title, start_date, people, name, email, phone, country, message, total_eur, deposit_eur, conversation_id, season, unit_price_eur, lang)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(ref, viewKey, tour.id, tour.title, date, people, name, email,
+      String(b.phone || '').slice(0, 40), String(b.country || '').slice(0, 60), String(b.message || '').slice(0, 2000), total, deposit, conv.id, season, unit, req.lang);
     const booking = db.prepare('SELECT * FROM bookings WHERE id = ?').get(Number(r.lastInsertRowid));
 
     // Respond fast; email + AI personalisation run right after.
@@ -142,30 +144,31 @@ router.processBookingEmail = processBookingEmail;
 router.get('/booking/:ref', (req, res, next) => {
   const booking = db.prepare('SELECT * FROM bookings WHERE ref = ? AND view_key = ?').get(req.params.ref, String(req.query.k || ''));
   if (!booking) return next();
-  res.render('booking', { booking, page: { title: `Booking ${booking.ref}`, noindex: true } });
+  const tourTitle = tr.localize('tour', { id: booking.tour_id, title: booking.tour_title }, req.lang).title;
+  res.render('booking', { booking, tourTitle, page: { title: res.locals.t('Booking {ref}').replace('{ref}', booking.ref), noindex: true } });
 });
 
 // ---------------------------------------------------------------- blog
 router.get('/blog', (req, res) => {
   const cat = req.query.category ? String(req.query.category) : null;
   const q = req.query.q ? String(req.query.q).slice(0, 80) : '';
-  let posts = db.prepare('SELECT * FROM posts WHERE published = 1 ORDER BY published_at DESC').all();
+  let posts = db.prepare('SELECT * FROM posts WHERE published = 1 ORDER BY published_at DESC').all().map(tr.localizer('post', req.lang));
   if (cat) posts = posts.filter(p => p.category === cat);
   if (q) posts = posts.filter(p => `${p.title} ${p.excerpt} ${p.tags}`.toLowerCase().includes(q.toLowerCase()));
   const categories = db.prepare('SELECT category, COUNT(*) n FROM posts WHERE published = 1 GROUP BY category ORDER BY n DESC').all();
   res.render('blog', { posts, categories, cat, q,
-    page: { title: cat ? `${cat} – Travel Journal` : 'Travel Journal: Toubkal, Atlas & Sahara Guides', canonical: '/blog' + (cat ? `?category=${encodeURIComponent(cat)}` : ''),
+    page: { title: cat ? `${res.locals.t(cat)} – ${res.locals.t('Travel Journal')}` : 'Travel Journal: Toubkal, Atlas & Sahara Guides', canonical: '/blog' + (cat ? `?category=${encodeURIComponent(cat)}` : ''),
       description: 'Expert guides to climbing Mount Toubkal, trekking the High Atlas, Sahara desert tours and Amazigh culture — written by local guides.' } });
 });
 
 router.get('/blog/:slug', (req, res, next) => {
-  const post = db.prepare('SELECT * FROM posts WHERE slug = ? AND published = 1').get(req.params.slug);
+  const post = tr.localize('post', db.prepare('SELECT * FROM posts WHERE slug = ? AND published = 1').get(req.params.slug), req.lang);
   if (!post) return next();
   const html = renderMd(post.content);
   const toc = [...String(post.content).matchAll(/^## (.+)$/gm)].map(m => m[1]);
   const words = String(post.content).split(/\s+/).length;
-  const tours = db.prepare('SELECT * FROM tours WHERE published = 1').all().map(parseTour);
-  const kw = `${post.title} ${post.keyword} ${post.category}`.toLowerCase();
+  const tours = db.prepare('SELECT * FROM tours WHERE published = 1').all().map(parseTour).map(tr.localizer('tour', req.lang));
+  const kw = `${post.slug} ${post.keyword} ${post.category}`.toLowerCase();
   const suggested = tours.map(t => {
     let sc = 0;
     if (/toubkal|atlas|imlil|mgoun|trek|summit|altitude|pack/.test(kw) && t.category === 'trek') sc += 2;
@@ -175,14 +178,14 @@ router.get('/blog/:slug', (req, res, next) => {
     return { t, sc };
   }).sort((a, b) => b.sc - a.sc).slice(0, 2).map(x => x.t);
   res.render('post', { post, html, toc, readMins: Math.max(2, Math.round(words / 220)), suggested,
-    related: relatedPosts(kw, 3, post.id),
+    related: relatedPosts(kw, 3, post.id, req.lang),
     page: { title: post.meta_title || post.title, description: post.meta_description || post.excerpt, image: post.image, type: 'article', published: post.published_at,
       canonical: `/blog/${post.slug}`, keywords: post.tags } });
 });
 
 // ---------------------------------------------------------------- static pages
 router.get('/about', (req, res) => {
-  const team = db.prepare('SELECT * FROM team WHERE published = 1 ORDER BY sort, id').all();
+  const team = db.prepare('SELECT * FROM team WHERE published = 1 ORDER BY sort, id').all().map(tr.localizer('team', req.lang));
   let videos = []; try { videos = JSON.parse(getSettings().about_videos || '[]'); } catch {}
   res.render('about', { team, videos, page: { title: 'About us – Amazigh mountain guides from Imlil', canonical: '/about', image: '/img/team/team-group.webp',
     description: 'Meet Toubkal Leaders: a family team of licensed Amazigh guides born below Mount Toubkal, guiding treks and Sahara tours for over 20 years.' } });
@@ -207,15 +210,22 @@ router.get('/robots.txt', (req, res) => {
 router.get('/sitemap.xml', (req, res) => {
   const base = res.locals.baseUrl;
   const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const tours = db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort, id').all().map(parseTour);
+  const tours = db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort, id').all().map(parseTour).map(tr.localizer('tour', req.lang));
   const posts = db.prepare('SELECT slug, title, image, updated_at, published_at FROM posts WHERE published = 1 ORDER BY published_at DESC').all();
   const latest = [...tours, ...posts].map(x => String(x.updated_at || x.published_at || '')).sort().pop() || '';
   const urls = ['/', '/tours', '/treks', '/sahara-tours', '/mountains-and-sahara', '/blog', '/about', '/contact']
     .map(u => ({ loc: base + u, mod: latest, imgs: u === '/' ? ['/img/og/default.jpg'] : u === '/about' ? ['/img/team/team-group.webp'] : [] }));
   for (const t of tours) urls.push({ loc: `${base}/tours/${t.slug}`, mod: t.updated_at, imgs: [t.image, ...t.gallery].filter(i => i && !/\.svg$/.test(i)).slice(0, 10), title: t.title });
   for (const p of posts) urls.push({ loc: `${base}/blog/${p.slug}`, mod: p.updated_at || p.published_at, imgs: p.image && !/\.svg$/.test(p.image) ? [p.image] : [], title: p.title });
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(u =>
-    `<url><loc>${esc(u.loc)}</loc>${u.mod ? `<lastmod>${String(u.mod).slice(0, 10)}</lastmod>` : ''}${u.imgs.map(i => `<image:image><image:loc>${esc(base + i)}</image:loc></image:image>`).join('')}</url>`).join('\n')}\n</urlset>`);
+  // Every page in every language, each listing its alternates (hreflang) for Google.
+  const inLang = (loc, c) => c === 'en' ? loc : base + '/' + c + (loc === base + '/' ? '' : loc.slice(base.length));
+  const out = [];
+  for (const u of urls) {
+    const alts = i18n.CODES.map(c => `<xhtml:link rel="alternate" hreflang="${c}" href="${esc(inLang(u.loc, c))}"/>`).join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${esc(u.loc)}"/>`;
+    for (const c of i18n.CODES)
+      out.push(`<url><loc>${esc(inLang(u.loc, c))}</loc>${u.mod ? `<lastmod>${String(u.mod).slice(0, 10)}</lastmod>` : ''}${alts}${u.imgs.map(i => `<image:image><image:loc>${esc(base + i)}</image:loc></image:image>`).join('')}</url>`);
+  }
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${out.join('\n')}\n</urlset>`);
 });
 
 // RSS feed of the journal (helps discovery and lets readers subscribe).

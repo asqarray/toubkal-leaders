@@ -4,7 +4,7 @@
 //        npm run import-old-site -- --force (overwrites prices, photos and videos)
 require('../src/env');
 const { db, getSettings, setSetting } = require('../src/db');
-const { applyPhotos, applyPostPhotos, applyPrices, applyTeam, applyVideos } = require('../seed/seed');
+const { applyTranslations, applyPhotos, applyPostPhotos, applyPrices, applyTeam, applyVideos } = require('../seed/seed');
 const force = process.argv.includes('--force');
 
 const s = getSettings();
@@ -20,4 +20,5 @@ console.log(`Contact details checked. Team ${team ? 'added' : 'already present'}
 console.log(`Prices: ${applyPrices(db, { force })} tour(s) updated.`);
 console.log(`Photos: ${applyPhotos(db, { force })} tour(s) updated.`);
 console.log(`Journal covers: ${applyPostPhotos(db)} article(s) updated.`);
+console.log(`Translations: ${applyTranslations(db)} imported.`);
 console.log(`Videos: ${applyVideos(db, { force })} tour(s) updated.`);

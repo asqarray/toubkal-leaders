@@ -1,0 +1,44 @@
+<%- include('_top', { title: 'Translations' }) %>
+<h1>Translations <small class="muted" style="font-size:1rem">French · Dutch · German · Spanish</small></h1>
+<% if (msg) { %><div class="flash err"><%= msg %></div><% } %>
+<div class="panel">
+  <p>Your website is in 5 languages: English (the original) and <b>/fr</b>, <b>/nl</b>, <b>/de</b>, <b>/es</b>. Tours, articles and team texts are translated with AI; buttons and menus come from the language files.
+  When you change a tour or article in English, its translations are refreshed automatically in the background. Translations you edit by hand are never overwritten.</p>
+  <p class="muted">
+    <span class="pill ok">✓ up to date</span> <%= counts.ok || 0 %> &nbsp;
+    <span class="pill edited">✎ edited by you</span> <%= (counts.edited || 0) + (counts['edited-outdated'] || 0) %> &nbsp;
+    <span class="pill outdated">↻ English changed</span> <%= counts.outdated || 0 %> &nbsp;
+    <span class="pill missing">– missing</span> <%= counts.missing || 0 %>
+  </p>
+  <div id="job" <%= job.running ? '' : 'hidden' %>><b>Translating…</b> <span id="job-n"><%= job.done %></span> / <span id="job-t"><%= job.total %></span> <span class="muted" id="job-c"><%= job.current %></span><div class="bar"><i id="job-bar" style="width:<%= job.total ? Math.round(job.done / job.total * 100) : 0 %>%"></i></div></div>
+  <% if (job.errors && job.errors.length && !job.running) { %><details><summary class="muted"><%= job.errors.length %> error(s) in the last run</summary><pre style="white-space:pre-wrap"><%= job.errors.join('\n') %></pre></details><% } %>
+  <form method="post" action="/admin/translations/run" style="margin-top:12px"><input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn" <%= !aiOn || job.running ? 'disabled' : '' %>>✨ Translate everything missing or outdated with AI</button>
+    <% if (!aiOn) { %><span class="muted">Add your DeepSeek key in Settings → AI first.</span><% } %>
+  </form>
+</div>
+<div class="panel"><table class="table">
+  <thead><tr><th>Item</th><% langs.forEach(l => { %><th style="text-align:center"><%= l.toUpperCase() %></th><% }) %></tr></thead>
+  <tbody><% items.forEach(it => { %><tr>
+    <td><span class="muted" style="font-size:.8rem"><%= { tour: 'Tour', post: 'Article', team: 'Team' }[it.kind] %></span><br><%= it.label %></td>
+    <% langs.forEach(l => { const st = it.st[l]; %><td style="text-align:center"><a class="pill <%= st.replace('-outdated', '') %>" href="/admin/translations/<%= it.kind %>/<%= it.row.id %>/<%= l %>" title="<%= st %>"><%= { ok: '✓', edited: '✎', 'edited-outdated': '✎↻', outdated: '↻', missing: '–' }[st] %></a></td><% }) %>
+  </tr><% }) %></tbody>
+</table></div>
+<style>
+  .pill { display: inline-block; min-width: 34px; padding: 3px 9px; border-radius: 999px; font-weight: 700; text-decoration: none; font-size: .85rem; }
+  .pill.ok { background: #dff1e4; color: #1e6b3a; } .pill.edited { background: #e3ecfa; color: #24508f; }
+  .pill.outdated { background: #fdf0d5; color: #8a5a00; } .pill.missing { background: #f1eeea; color: #888; }
+  .bar { height: 8px; background: #eee; border-radius: 9px; overflow: hidden; margin-top: 6px; } .bar i { display: block; height: 100%; background: #1e4632; transition: width .4s; }
+</style>
+<script>
+(function poll() {
+  const box = document.getElementById('job'); if (box.hidden) return;
+  setTimeout(async () => {
+    const j = await (await fetch('/admin/translations/status')).json();
+    document.getElementById('job-n').textContent = j.done; document.getElementById('job-t').textContent = j.total;
+    document.getElementById('job-c').textContent = j.current || ''; document.getElementById('job-bar').style.width = (j.total ? Math.round(j.done / j.total * 100) : 0) + '%';
+    if (j.running) poll(); else location.reload();
+  }, 2500);
+})();
+</script>
+<%- include('_bottom') %>

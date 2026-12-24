@@ -33,6 +33,7 @@
   <form><textarea rows="1" placeholder="Ask about treks, prices, seasons…" aria-label="Message"></textarea><button aria-label="Send">➤</button></form>
 </section>
 <div class="progress" <%= typeof showProgress !== 'undefined' && showProgress ? '' : 'hidden' %>></div>
-<script src="/js/main.js?v=1" defer></script>
+<% if (lang !== 'en') { %><script>window.I18N = <%- jsI18n() %>;</script><% } %>
+<script src="/js/main.js?v=2" defer></script>
 </body>
 </html>

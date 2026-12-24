@@ -72,6 +72,15 @@ function seedIfEmpty() {
     for (const p of posts) ins.run(p.slug, p.title, p.excerpt, p.content.trim(), p.image, p.category, p.tags, p.keyword, p.meta_title, p.meta_description, p.date);
     applyPostPhotos(db);
   }
+  applyTranslations(db);
+}
+
+// French, Dutch, German and Spanish versions of the seeded tours, articles and team (seed/translations.json).
+function applyTranslations(db, { overwrite = false } = {}) {
+  const file = require('path').join(__dirname, 'translations.json');
+  if (!require('fs').existsSync(file)) return 0;
+  if (!overwrite && db.prepare('SELECT COUNT(*) n FROM translations').get().n) return 0;
+  return require('../src/translate').importAll(JSON.parse(require('fs').readFileSync(file, 'utf8')), { overwrite });
 }
 
 // Put the real mount-toubkal.com photos on the tours. Only replaces a tour's
@@ -134,4 +143,4 @@ function applyVideos(db, { force = false } = {}) {
   return n;
 }
 
-module.exports = { seedIfEmpty, applyPhotos, applyPostPhotos, applyPrices, applyTeam, applyVideos };
+module.exports = { seedIfEmpty, applyTranslations, applyPhotos, applyPostPhotos, applyPrices, applyTeam, applyVideos };

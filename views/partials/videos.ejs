@@ -2,11 +2,11 @@
 <div class="videos reveal">
   <% videos.filter(v => v && /^[\w-]{11}$/.test(v.id)).forEach(v => { %>
   <figure class="video">
-    <button type="button" class="yt" data-yt="<%= v.id %>" aria-label="Play video: <%= v.title %>">
+    <button type="button" class="yt" data-yt="<%= v.id %>" aria-label="<%= t('Play video') %> – <%= v.title %>">
       <img src="https://i.ytimg.com/vi/<%= v.id %>/hqdefault.jpg" alt="<%= v.title %>" loading="lazy" decoding="async" width="480" height="360">
       <span class="play" aria-hidden="true"></span>
     </button>
-    <figcaption><b><%= v.title %></b><% if (v.creator) { %><span>by <%= v.creator %> · <a href="https://www.youtube.com/watch?v=<%= v.id %>" target="_blank" rel="noopener">YouTube</a></span><% } %></figcaption>
+    <figcaption><b><%= v.title %></b><% if (v.creator) { %><span><%= t('by {name}').replace('{name}', v.creator) %> · <a href="https://www.youtube.com/watch?v=<%= v.id %>" target="_blank" rel="noopener">YouTube</a></span><% } %></figcaption>
   </figure>
   <% }) %>
 </div>

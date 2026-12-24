@@ -14,6 +14,32 @@
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
   $('.burger')?.addEventListener('click', () => $('.menu').classList.toggle('open'));
 
+  // ---- languages: interface strings for scripts, switcher, and a one-time suggestion
+  const LANG = document.documentElement.lang || 'en';
+  const I18N = window.I18N || {};
+  // T('Per person') or T('{0} travellers', 4): numbers become {0}, {1}… like on the server.
+  window.T = (text, ...nums) => { const tpl = I18N[text] || text; return tpl.replace(/\{(\d+)\}/g, (m, i) => nums[i] ?? m); };
+  const sw = $('.lang-switch');
+  sw?.querySelector('.lang-btn').addEventListener('click', e => { e.stopPropagation(); sw.classList.toggle('open'); });
+  document.addEventListener('click', () => sw?.classList.remove('open'));
+  $$('.lang-menu a').forEach(a => a.addEventListener('click', () => { try { localStorage.setItem('tl_lang', a.dataset.lang); } catch {} }));
+  try {
+    const want = (navigator.languages || [navigator.language]).map(l => String(l).slice(0, 2).toLowerCase()).find(l => ['fr', 'nl', 'de', 'es', 'en'].includes(l));
+    const link = want && want !== LANG && $(`.lang-menu a[data-lang="${want}"]`);
+    if (link && !localStorage.getItem('tl_lang') && !sessionStorage.getItem('tl_lang_hide')) {
+      const SUG = { fr: ['Ce site existe en français', 'Voir en français'], nl: ['Deze site is er ook in het Nederlands', 'Bekijk in het Nederlands'],
+        de: ['Diese Seite gibt es auch auf Deutsch', 'Auf Deutsch ansehen'], es: ['Este sitio también está en español', 'Ver en español'], en: ['This site is available in English', 'View in English'] }[want];
+      const bar = document.createElement('div'); bar.className = 'lang-suggest'; bar.setAttribute('lang', want);
+      const msg = document.createElement('span'); msg.textContent = SUG[0];
+      const go = document.createElement('a'); go.textContent = SUG[1]; go.href = link.href;
+      go.addEventListener('click', () => localStorage.setItem('tl_lang', want));
+      const close = document.createElement('button'); close.type = 'button'; close.setAttribute('aria-label', 'Close'); close.textContent = '×';
+      close.addEventListener('click', () => { sessionStorage.setItem('tl_lang_hide', '1'); bar.hidden = true; });
+      bar.append(msg, go, close);
+      setTimeout(() => document.body.appendChild(bar), 1500);
+    }
+  } catch {}
+
   // ---- reveal on scroll + counters + journey path
   $$('.stagger').forEach(g => [...g.children].forEach((c, i) => c.style.setProperty('--i', i)));
   const io = new IntersectionObserver(entries => entries.forEach(e => {
@@ -25,7 +51,7 @@
   $$('.reveal, [data-count], .journey, .altitude').forEach(el => io.observe(el));
   function countUp(el) {
     const end = parseFloat(el.dataset.count), suf = el.dataset.suffix || '', dur = 1800, t0 = performance.now();
-    const fmt = n => Math.round(n).toLocaleString('en-US');
+    const fmt = n => Math.round(n).toLocaleString(LANG === 'en' ? 'en-US' : LANG);
     const tick = t => { const p = Math.min((t - t0) / dur, 1); el.textContent = fmt(end * (1 - Math.pow(1 - p, 3))) + suf; if (p < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }
@@ -34,7 +60,7 @@
   const hero = $('.hero');
   if (hero) {
     const worlds = $$('.world', hero), btns = $$('.switch button', hero), swap = $('.swap', hero);
-    const words = { mountains: ['Toubkal', 'the Atlas', '4,167 m'], desert: ['the Sahara', 'Erg Chebbi', 'the dunes'] };
+    const words = { mountains: ['Toubkal', T('the Atlas'), '4,167 m'], desert: [T('the Sahara'), 'Erg Chebbi', T('the dunes')] };
     const texts = { mountains: $('[data-world-text="mountains"]', hero), desert: $('[data-world-text="desert"]', hero) };
     let current = 'mountains', wi = 0, timer;
     const show = w => {
@@ -84,17 +110,17 @@
     const fd = new FormData(planForm);
     const interests = fd.getAll('interest').join(', ') + (fd.get('extra') ? ', ' + fd.get('extra') : '');
     btn.disabled = true;
-    out.innerHTML = '<p>Amnay is planning your journey <span class="typing"><i></i><i></i><i></i></span></p>';
+    out.innerHTML = `<p>${esc(T('Amnay is planning your journey'))} <span class="typing"><i></i><i></i><i></i></span></p>`;
     try {
       const r = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ days: fd.get('days'), month: fd.get('month'), people: fd.get('people'), level: fd.get('level'), interests }) });
+        body: JSON.stringify({ days: fd.get('days'), month: fd.get('month'), people: fd.get('people'), level: fd.get('level'), interests, lang: LANG }) });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || 'Error');
       out.innerHTML = `<p style="font-size:1.1rem">${esc(data.intro || '')}</p>` + data.picks.map(p => `
-        <a class="pick" href="/tours/${encodeURIComponent(p.slug)}"><img src="${esc(p.image)}" alt=""><div><h4>${esc(p.title)}</h4>
-        <p>${esc(p.why || '')}</p><p><b style="color:var(--terra)">from €${p.price}</b> · ${p.days} day(s) · ${esc(p.difficulty)}</p></div></a>`).join('') +
+        <a class="pick" href="${esc(p.url || '/tours/' + encodeURIComponent(p.slug))}"><img src="${esc(p.image)}" alt=""><div><h4>${esc(p.title)}</h4>
+        <p>${esc(p.why || '')}</p><p><b style="color:var(--terra)">${esc(T('from €{0}', p.price))}</b> · ${esc(T('{0} day(s)', p.days))} · ${esc(T(p.difficulty || ''))}</p></div></a>`).join('') +
         (data.tips?.length ? `<ul class="tips">${data.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
-    } catch (err) { out.innerHTML = `<p>Sorry, the planner is resting. Please try the chat or <a href="/contact">contact us</a>.</p>`; }
+    } catch (err) { out.innerHTML = `<p>${esc(T('Sorry, the planner is resting. Please try the chat or contact us.'))}</p>`; }
     btn.disabled = false;
   });
 
@@ -106,7 +132,7 @@
     const pct = parseFloat(bf.dataset.deposit), cur = bf.dataset.currency || 'EUR';
     let tiers = []; try { tiers = JSON.parse(bf.dataset.tiers || '[]').filter(t => t && t.min).sort((a, b) => a.min - b.min); } catch {}
     const winterMonths = (bf.dataset.winterMonths || '12,1,2,3').split(',').map(Number);
-    const fmt = n => new Intl.NumberFormat('en-GB', { style: 'currency', currency: cur, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+    const fmt = n => new Intl.NumberFormat({ en: 'en-GB', fr: 'fr-FR', nl: 'nl-NL', de: 'de-DE', es: 'es-ES' }[LANG] || 'en-GB', { style: 'currency', currency: cur, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
     const unitFor = (n, winter) => {
       let tier = null;
       if (tiers.length) tier = n < tiers[0].min ? tiers[0] : (tiers.find(t => n >= t.min && (!t.max || n <= t.max)) || tiers[tiers.length - 1]);
@@ -118,13 +144,13 @@
       const m = /^\d{4}-(\d{2})/.exec(bf.start_date.value || '');
       const winter = m ? winterMonths.includes(parseInt(m[1], 10)) : false;
       const unit = unitFor(n, winter), total = Math.round(unit * n * 100) / 100;
-      $('#t-unit-label').textContent = m ? `Per person (${winter ? 'winter' : 'summer'} price)` : 'Per person';
+      $('#t-unit-label').textContent = m ? (winter ? T('Per person (winter price)') : T('Per person (summer price)')) : T('Per person');
       $('#t-unit').textContent = fmt(unit);
       $('#t-total').textContent = fmt(total); $('#t-dep').textContent = fmt(Math.round(total * pct) / 100);
     };
     bf.people.addEventListener('input', calc); bf.start_date.addEventListener('input', calc); bf.start_date.addEventListener('change', calc); calc();
     const d = bf.start_date; const t = new Date(); t.setDate(t.getDate() + 2); d.min = t.toISOString().slice(0, 10);
-    bf.addEventListener('submit', () => { const b = bf.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Reserving…'; });
+    bf.addEventListener('submit', () => { const b = bf.querySelector('button[type=submit]'); b.disabled = true; b.textContent = T('Reserving…'); });
   }
 
   // ---- YouTube facades: swap the thumbnail for the player on click
@@ -140,7 +166,7 @@
 
   // ---- copy buttons
   $$('[data-copy]').forEach(b => b.addEventListener('click', () => {
-    navigator.clipboard?.writeText(b.dataset.copy); const t = b.textContent; b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = t, 1500);
+    navigator.clipboard?.writeText(b.dataset.copy); const t = b.textContent; b.textContent = T('Copied ✓'); setTimeout(() => b.textContent = t, 1500);
   }));
 
   // ---- blog: reading progress & TOC highlight
@@ -184,13 +210,13 @@
   const render = list => list.forEach(m => {
     if (m.id <= lastId) return; lastId = m.id;
     const d = document.createElement('div'); d.className = 'msg ' + m.role;
-    d.innerHTML = (m.role === 'admin' ? '<span class="who">Guide · human</span>' : m.role === 'assistant' ? '<span class="who">Amnay · AI</span>' : '') + md(m.content);
+    d.innerHTML = (m.role === 'admin' ? `<span class="who">${esc(T('Guide · human'))}</span>` : m.role === 'assistant' ? `<span class="who">${esc(T('Amnay · AI'))}</span>` : '') + md(m.content);
     msgs.appendChild(d);
     msgs.scrollTop = msgs.scrollHeight;
   });
   async function start() {
     if (started) return; started = true;
-    const r = await fetch('/api/chat/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
+    const r = await fetch('/api/chat/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, lang: LANG }) });
     const data = await r.json();
     if (data.token) { token = data.token; localStorage.setItem('tl_chat', token); render(data.messages || []); }
     clearInterval(polling);
@@ -212,7 +238,7 @@
     msgs.appendChild(typing); msgs.scrollTop = msgs.scrollHeight;
     try {
       const email = $('.email-bar input', chat)?.value;
-      const r = await fetch('/api/chat/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, content: text, after: lastId, email, page: location.pathname }) });
+      const r = await fetch('/api/chat/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, content: text, after: lastId, email, page: location.pathname, lang: LANG }) });
       const data = await r.json();
       tmp.remove(); typing.remove();
       if (!r.ok) { const e = document.createElement('div'); e.className = 'msg assistant'; e.textContent = data.error || 'Error'; msgs.appendChild(e); return; }
@@ -223,7 +249,7 @@
   form.addEventListener('submit', e => { e.preventDefault(); const t = input.value; input.value = ''; send(t); });
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
   $$('.quick button', chat).forEach(b => b.addEventListener('click', () => send(b.textContent)));
-  $('.email-bar button', chat)?.addEventListener('click', () => { const v = $('.email-bar input', chat).value; if (v) { send(`My email is ${v}`); $('.email-bar', chat).hidden = true; } });
+  $('.email-bar button', chat)?.addEventListener('click', () => { const v = $('.email-bar input', chat).value; if (v) { send(T('My email is {0}').replace('{0}', v)); $('.email-bar', chat).hidden = true; } });
   if (token && sessionStorage.getItem('tl_chat_open')) open();
   addEventListener('beforeunload', () => chat.classList.contains('open') ? sessionStorage.setItem('tl_chat_open', 1) : sessionStorage.removeItem('tl_chat_open'));
 })();

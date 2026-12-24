@@ -5,6 +5,8 @@ const cookieSession = require('cookie-session');
 const crypto = require('crypto');
 const { db, getSettings, DATA_DIR } = require('./src/db');
 const pricing = require('./src/pricing');
+const i18n = require('./src/i18n');
+const translate = require('./src/translate');
 const fs = require('fs');
 require('./seed/seed').seedIfEmpty();
 
@@ -32,6 +34,9 @@ app.use(express.json({ limit: '1mb' }));
 app.use(cookieSession({ name: 'tl_sess', secret: SESSION_SECRET, httpOnly: true, sameSite: 'lax', maxAge: 7 * 24 * 3600e3,
   secure: process.env.NODE_ENV === 'production' }));
 
+// Language prefix (/fr, /nl, /de, /es): sets req.lang and translates the rendered pages.
+app.use(i18n.middleware);
+
 // Globals for every template
 const OG_IMAGES = new Set(fs.existsSync(path.join(__dirname, 'public/img/og')) ? fs.readdirSync(path.join(__dirname, 'public/img/og')) : []);
 app.use((req, res, next) => {
@@ -40,7 +45,7 @@ app.use((req, res, next) => {
   res.locals.baseUrl = (s.base_url || process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   res.locals.reqPath = req.path;
   res.locals.pricing = pricing;
-  res.locals.seasons = pricing.seasonLabels(s);
+  res.locals.seasons = pricing.seasonLabels(s);  // month names are translated with the rest of the page text
   res.locals.page = {};
   // Social sharing image: a 1200×630 JPG from /img/og when one exists, else the image itself (never an SVG).
   res.locals.ogImage = (src) => {
@@ -48,9 +53,10 @@ app.use((req, res, next) => {
     if (m && OG_IMAGES.has(m[1] + '.jpg')) return '/img/og/' + m[1] + '.jpg';
     return src && !/\.svg$/.test(src) ? src : '/img/og/default.jpg';
   };
-  res.locals.money = (n) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: s.currency || 'EUR', minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 }).format(n || 0);
-  res.locals.fmtDate = (d) => d ? new Date(String(d).replace(' ', 'T')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  res.locals.navTours = db.prepare('SELECT slug, title, category, duration_days FROM tours WHERE published = 1 ORDER BY sort, id').all();
+  res.locals.money = (n) => new Intl.NumberFormat(i18n.LANGS[req.lang].locale, { style: 'currency', currency: s.currency || 'EUR', minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 }).format(n || 0);
+  res.locals.fmtDate = (d) => d ? new Date(String(d).replace(' ', 'T')).toLocaleDateString(i18n.LANGS[req.lang].locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  res.locals.navTours = db.prepare('SELECT id, slug, title, category, duration_days FROM tours WHERE published = 1 ORDER BY sort, id').all()
+    .map(t => req.lang === 'en' ? t : { ...t, title: translate.localize('tour', t, req.lang).title });
   next();
 });
 

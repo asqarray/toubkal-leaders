@@ -4,6 +4,8 @@ const { db, parseTour } = require('../db');
 const ai = require('../ai');
 const mailer = require('../mailer');
 const { createConversation, addMessage, byToken } = require('../chat');
+const i18n = require('../i18n');
+const translate = require('../translate');
 
 const router = express.Router();
 
@@ -28,8 +30,10 @@ function publicMessages(convId, after = 0) {
 router.post('/chat/start', limit(10, 3600e3), (req, res) => {
   const existing = byToken(req.body.token);
   if (existing) return res.json({ token: existing.token, messages: publicMessages(existing.id), mode: existing.mode });
+  const lang = i18n.CODES.includes(req.body.lang) ? req.body.lang : 'en';
   const conv = createConversation({ name: String(req.body.name || '').slice(0, 120), email: String(req.body.email || '').slice(0, 160) });
-  const welcome = 'Azul! ⵣ I\'m Amnay, the Toubkal Leaders assistant. Ask me anything about climbing Toubkal, Atlas treks or Sahara tours — prices, seasons, what to pack. A human guide can also join the chat anytime.';
+  db.prepare('UPDATE conversations SET lang = ? WHERE id = ?').run(lang, conv.id);
+  const welcome = i18n.t(lang, 'Azul! ⵣ I\'m Amnay, the Toubkal Leaders assistant. Ask me anything about climbing Toubkal, Atlas treks or Sahara tours — prices, seasons, what to pack. A human guide can also join the chat anytime.');
   addMessage(conv.id, 'assistant', welcome);
   db.prepare('UPDATE conversations SET unread = 0 WHERE id = ?').run(conv.id);
   res.json({ token: conv.token, messages: publicMessages(conv.id), mode: 'ai' });
@@ -49,7 +53,7 @@ router.post('/chat/message', limit(30, 600e3), async (req, res) => {
   const wantsHuman = /\b(human|real person|agent|operator|speak to (someone|a person))\b/i.test(content);
   if (conv.mode === 'ai' && !wantsHuman && ai.aiAvailable()) {
     try {
-      const { text, handoff } = await ai.chatReply(conv.id, { page: String(req.body.page || '').slice(0, 200) });
+      const { text, handoff } = await ai.chatReply(conv.id, { page: String(req.body.page || '').slice(0, 200), lang: i18n.CODES.includes(req.body.lang) ? req.body.lang : (conv.lang || 'en') });
       addMessage(conv.id, 'assistant', text);
       if (handoff) {
         db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
@@ -83,13 +87,14 @@ router.post('/plan', limit(12, 3600e3), async (req, res) => {
     days: String(req.body.days || '').slice(0, 10), month: String(req.body.month || '').slice(0, 20),
     interests: String(req.body.interests || '').slice(0, 300), level: String(req.body.level || '').slice(0, 30),
     people: String(req.body.people || '').slice(0, 10),
+    lang: i18n.CODES.includes(req.body.lang) ? req.body.lang : 'en',
   };
   let plan;
   try { plan = ai.aiAvailable() ? await ai.planTrip(input) : ai.planTripFallback(input); }
   catch (e) { console.warn('planner fallback:', e.message); plan = ai.planTripFallback(input); }
   const picks = (plan.picks || []).map(p => {
-    const t = parseTour(db.prepare('SELECT * FROM tours WHERE slug = ? AND published = 1').get(p.slug));
-    return t && { slug: t.slug, title: t.title, image: t.image, price: t.price_eur, days: t.duration_days, difficulty: t.difficulty, why: p.why };
+    const t = translate.localize('tour', parseTour(db.prepare('SELECT * FROM tours WHERE slug = ? AND published = 1').get(p.slug)), input.lang);
+    return t && { slug: t.slug, url: i18n.prefixPath(input.lang, '/tours/' + t.slug), title: t.title, image: t.image, price: t.price_eur, days: t.duration_days, difficulty: t.difficulty, why: p.why };
   }).filter(Boolean);
   res.json({ intro: plan.intro, picks, tips: (plan.tips || []).slice(0, 4), ai: ai.aiAvailable() });
 });
