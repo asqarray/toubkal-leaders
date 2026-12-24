@@ -1,4 +1,4 @@
 <a class="card reveal" href="/blog/<%= p.slug %>">
-  <div class="img"><img src="<%= p.image || '/img/scene-atlas-valley.svg' %>" alt="<%= p.title %>" loading="lazy"><span class="badge"><%= p.category %></span></div>
+  <div class="img"><img src="<%= p.image || '/img/scene-atlas-valley.svg' %>" alt="<%= p.title %>" loading="lazy" decoding="async" width="900" height="600"><span class="badge"><%= p.category %></span></div>
   <div class="body"><h3 style="font-size:1.2rem"><%= p.title %></h3><p><%= p.excerpt %></p><div class="meta"><span><%= fmtDate(p.published_at) %></span><span>Read more →</span></div></div>
 </a>

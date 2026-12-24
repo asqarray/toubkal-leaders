@@ -32,13 +32,13 @@
     <div class="center reveal"><span class="eyebrow">Meet the team</span><h2>Your guides</h2><p class="lead">Our guides are the secret behind our success: the people who will lead you, cook for you and keep you safe.</p></div>
     <% const lead = team.find(m => m.bio && m.photo); if (lead) { %>
     <div class="leader reveal" style="margin-top:40px">
-      <img src="<%= lead.photo %>" alt="<%= lead.name %>" loading="lazy">
+      <img src="<%= lead.photo %>" alt="<%= lead.name %>, <%= lead.role %>" loading="lazy" width="600" height="600">
       <div class="prose"><span class="eyebrow"><%= lead.role %></span><h3 style="font-size:2rem;margin:.2em 0 .4em"><%= lead.name %></h3><p><%= lead.bio %></p></div>
     </div>
     <% } %>
     <div class="team-grid stagger">
       <% team.filter(m => m !== lead).forEach(m => { %><div class="member reveal">
-        <% if (m.photo) { %><img src="<%= m.photo %>" alt="<%= m.name %>" loading="lazy"><% } else { %><div class="ph"><%= m.name.trim()[0] %></div><% } %>
+        <% if (m.photo) { %><img src="<%= m.photo %>" alt="<%= m.name %>, <%= m.role %>" loading="lazy" width="600" height="600"><% } else { %><div class="ph"><%= m.name.trim()[0] %></div><% } %>
         <div><h3><%= m.name %></h3><div class="role"><%= m.role %></div><% if (m.bio) { %><p><%= m.bio %></p><% } %></div>
       </div><% }) %>
     </div>

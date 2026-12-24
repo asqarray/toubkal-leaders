@@ -1,11 +1,23 @@
 <%
-const jsonld = {
-  '@context': 'https://schema.org', '@type': 'TouristTrip', name: tour.title, description: tour.summary,
-  image: baseUrl + tour.image, touristType: tour.category === 'trek' ? 'Trekking' : 'Desert tour',
-  itinerary: { '@type': 'ItemList', itemListElement: tour.itinerary.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.title, description: d.text })) },
-  offers: { '@type': 'Offer', price: tour.price_eur, priceCurrency: s.currency || 'EUR', availability: 'https://schema.org/InStock', url: baseUrl + '/tours/' + tour.slug },
-  provider: { '@type': 'TravelAgency', name: s.site_name, url: baseUrl }
-};
+const catName = tour.category === 'trek' ? 'Treks' : tour.category === 'sahara' ? 'Sahara tours' : 'Mountains + Sahara';
+const catPath = tour.category === 'trek' ? '/treks' : tour.category === 'sahara' ? '/sahara-tours' : '/mountains-and-sahara';
+const allPrices = [tour.price_eur, tour.price_winter_eur, ...tour.group_prices.flatMap(g => [g.price, g.winter])].filter(n => +n > 0).map(Number);
+const url = baseUrl + '/tours/' + tour.slug;
+const jsonld = [{
+  '@context': 'https://schema.org', '@type': 'TouristTrip', '@id': url + '#trip', name: tour.title, description: tour.meta_description || tour.summary, url,
+  image: [tour.image, ...tour.gallery.slice(0, 5)].filter(Boolean).map(i => baseUrl + i),
+  touristType: tour.category === 'trek' ? ['Hikers', 'Mountaineers', 'Adventure travellers'] : tour.category === 'sahara' ? ['Desert travellers', 'Culture lovers'] : ['Adventure travellers'],
+  ...(tour.duration_days ? { duration: 'P' + tour.duration_days + 'D' } : {}),
+  itinerary: { '@type': 'ItemList', numberOfItems: tour.itinerary.length, itemListElement: tour.itinerary.map((d, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'TouristAttraction', name: d.title, description: d.text } })) },
+  offers: { '@type': 'AggregateOffer', priceCurrency: s.currency || 'EUR', lowPrice: Math.min(...allPrices), highPrice: Math.max(...allPrices), offerCount: Math.max(1, tour.group_prices.length),
+    availability: 'https://schema.org/InStock', url: url + '#book', seller: { '@id': baseUrl + '/#organization' } },
+  provider: { '@id': baseUrl + '/#organization' }
+}, {
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl + '/' },
+    { '@type': 'ListItem', position: 2, name: catName, item: baseUrl + catPath },
+    { '@type': 'ListItem', position: 3, name: tour.title, item: url }]
+}];
 const alt = parseInt(String(tour.max_altitude || '').replace(/[^\d]/g, '')) || 0;
 %>
 <%- include('partials/head', { jsonld }) %>
@@ -80,7 +92,7 @@ const alt = parseInt(String(tour.max_altitude || '').replace(/[^\d]/g, '')) || 0
       <%- include('partials/videos', { videos: tour.videos }) %>
       <% } %>
 
-      <% if (tour.gallery.length) { %><h2 style="margin-top:40px">Gallery</h2><div class="grid c3"><% tour.gallery.forEach(g => { %><img class="reveal zoom" src="<%= g %>" alt="<%= tour.title %>" loading="lazy" style="border-radius:14px;aspect-ratio:4/3;object-fit:cover"><% }) %></div><% } %>
+      <% if (tour.gallery.length) { %><h2 style="margin-top:40px">Gallery</h2><div class="grid c3"><% tour.gallery.forEach(g => { %><img class="reveal zoom" src="<%= g %>" alt="<%= tour.title %> – photo <%= tour.gallery.indexOf(g) + 1 %>" loading="lazy" decoding="async" width="900" height="600" style="border-radius:14px;aspect-ratio:4/3;object-fit:cover;height:auto"><% }) %></div><% } %>
 
       <% if (posts.length) { %><h2 style="margin-top:50px">Read before you go</h2><div class="grid c3"><% posts.forEach(p => { %><%- include('partials/post-card', { p }) %><% }) %></div><% } %>
     </article>

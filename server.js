@@ -33,6 +33,7 @@ app.use(cookieSession({ name: 'tl_sess', secret: SESSION_SECRET, httpOnly: true,
   secure: process.env.NODE_ENV === 'production' }));
 
 // Globals for every template
+const OG_IMAGES = new Set(fs.existsSync(path.join(__dirname, 'public/img/og')) ? fs.readdirSync(path.join(__dirname, 'public/img/og')) : []);
 app.use((req, res, next) => {
   const s = getSettings();
   res.locals.s = s;
@@ -41,9 +42,30 @@ app.use((req, res, next) => {
   res.locals.pricing = pricing;
   res.locals.seasons = pricing.seasonLabels(s);
   res.locals.page = {};
+  // Social sharing image: a 1200×630 JPG from /img/og when one exists, else the image itself (never an SVG).
+  res.locals.ogImage = (src) => {
+    const m = /^\/img\/(?:photos|team)\/([\w-]+)\.\w+$/.exec(src || '');
+    if (m && OG_IMAGES.has(m[1] + '.jpg')) return '/img/og/' + m[1] + '.jpg';
+    return src && !/\.svg$/.test(src) ? src : '/img/og/default.jpg';
+  };
   res.locals.money = (n) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: s.currency || 'EUR', minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 }).format(n || 0);
   res.locals.fmtDate = (d) => d ? new Date(String(d).replace(' ', 'T')).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   res.locals.navTours = db.prepare('SELECT slug, title, category, duration_days FROM tours WHERE published = 1 ORDER BY sort, id').all();
+  next();
+});
+
+// SEO: one canonical address. Old mount-toubkal.com paths → new pages (301), no trailing slashes,
+// and, with FORCE_CANONICAL_HOST=1, visits on another hostname (www, the old domain) go to the main domain.
+const REDIRECTS = require('./seed/redirects');
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const base = res.locals.baseUrl, query = req.url.slice(req.path.length);
+  let p = req.path.length > 1 ? req.path.replace(/\/+$/, '') : req.path;
+  const target = REDIRECTS[p.toLowerCase()];
+  if (target && target !== p) return res.redirect(301, base + target);
+  const mainHost = (base.match(/^https?:\/\/([^/]+)/) || [])[1];
+  const wrongHost = process.env.FORCE_CANONICAL_HOST === '1' && mainHost && req.get('host') !== mainHost && !req.path.startsWith('/api');
+  if (p !== req.path || wrongHost) return res.redirect(301, (wrongHost ? base : '') + p + query);
   next();
 });
 

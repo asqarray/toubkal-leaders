@@ -10,7 +10,7 @@ const { createConversation, addMessage } = require('../chat');
 const router = express.Router();
 const CATEGORY_PAGES = {
   trek: { title: 'Mount Toubkal & High Atlas Treks', h1: 'High Atlas Treks', path: '/treks',
-    intro: 'Summit North Africa\'s highest peak with the Amazigh guides who grew up beneath it. From the classic 2-day Toubkal climb to week-long circuits through hidden valleys.' },
+    intro: 'Summit North Africa\'s highest peak with Amazigh guides who grew up beneath it: from the classic 2-day Toubkal climb to week-long circuits.' },
   sahara: { title: 'Sahara Desert Tours from Marrakech', h1: 'Sahara Desert Tours', path: '/sahara-tours',
     intro: 'Cross the Atlas, follow the road of a thousand kasbahs and sleep under the stars of Erg Chebbi, Erg Chigaga or Zagora.' },
   combo: { title: 'Mountains & Sahara Combined Tours', h1: 'Mountains & Sahara', path: '/mountains-and-sahara',
@@ -37,7 +37,8 @@ router.get('/', (req, res) => {
   const sahara = db.prepare("SELECT * FROM tours WHERE published = 1 AND category = 'sahara' ORDER BY sort, id LIMIT 3").all().map(parseTour);
   const posts = db.prepare('SELECT * FROM posts WHERE published = 1 ORDER BY published_at DESC LIMIT 3').all();
   const testimonials = db.prepare('SELECT * FROM testimonials WHERE published = 1 ORDER BY sort, id LIMIT 6').all();
-  res.render('home', { featured, treks, sahara, posts, testimonials, page: { canonical: '/' } });
+  res.render('home', { featured, treks, sahara, posts, testimonials, page: { canonical: '/', preload: '/img/photos/toubkal-trek-3-days-1.webp',
+    description: 'Climb Mount Toubkal (4,167 m) and sleep under Sahara stars with local Amazigh guides from Imlil. 2–7 day treks and desert tours, honest prices, small groups.' } });
 });
 
 // ---------------------------------------------------------------- tours
@@ -56,6 +57,14 @@ router.get('/treks', listTours('trek'));
 router.get('/sahara-tours', listTours('sahara'));
 router.get('/mountains-and-sahara', listTours('combo'));
 
+// Add "From €X." to a tour's search description when there's room: prices in snippets raise clicks.
+function withPrice(desc, tour) {
+  const d = String(desc || '').trim();
+  if (/€/.test(d) || !tour.price_eur) return d;
+  const extra = ` From €${Math.round(tour.price_eur)} pp.`;
+  return d.length + extra.length <= 160 ? d.replace(/\.?$/, '.') + extra : d;
+}
+
 router.get('/tours/:slug', (req, res, next) => {
   const tour = parseTour(db.prepare('SELECT * FROM tours WHERE slug = ? AND published = 1').get(req.params.slug));
   if (!tour) return next();
@@ -64,7 +73,7 @@ router.get('/tours/:slug', (req, res, next) => {
   res.render('tour', {
     tour, related, descriptionHtml: renderMd(tour.description),
     posts: relatedPosts(`${tour.title} ${tour.category}`, 3),
-    page: { title: tour.meta_title || tour.title, description: tour.meta_description || tour.summary,
+    page: { title: tour.meta_title || tour.title, description: withPrice(tour.meta_description || tour.summary, tour),
       image: tour.image, canonical: `/tours/${tour.slug}`, keywords: tour.keywords },
   });
 });
@@ -167,17 +176,19 @@ router.get('/blog/:slug', (req, res, next) => {
   }).sort((a, b) => b.sc - a.sc).slice(0, 2).map(x => x.t);
   res.render('post', { post, html, toc, readMins: Math.max(2, Math.round(words / 220)), suggested,
     related: relatedPosts(kw, 3, post.id),
-    page: { title: post.meta_title || post.title, description: post.meta_description || post.excerpt, image: post.image,
-      canonical: `/blog/${post.slug}`, keywords: post.tags, type: 'article' } });
+    page: { title: post.meta_title || post.title, description: post.meta_description || post.excerpt, image: post.image, type: 'article', published: post.published_at,
+      canonical: `/blog/${post.slug}`, keywords: post.tags } });
 });
 
 // ---------------------------------------------------------------- static pages
 router.get('/about', (req, res) => {
   const team = db.prepare('SELECT * FROM team WHERE published = 1 ORDER BY sort, id').all();
   let videos = []; try { videos = JSON.parse(getSettings().about_videos || '[]'); } catch {}
-  res.render('about', { team, videos, page: { title: 'About us – our Amazigh mountain guides', canonical: '/about' } });
+  res.render('about', { team, videos, page: { title: 'About us – Amazigh mountain guides from Imlil', canonical: '/about', image: '/img/team/team-group.webp',
+    description: 'Meet Toubkal Leaders: a family team of licensed Amazigh guides born below Mount Toubkal, guiding treks and Sahara tours for over 20 years.' } });
 });
-router.get('/contact', (req, res) => res.render('contact', { sent: req.query.sent, page: { title: 'Contact us', canonical: '/contact' } }));
+router.get('/contact', (req, res) => res.render('contact', { sent: req.query.sent, page: { title: 'Contact us – plan your Toubkal or Sahara trip', canonical: '/contact',
+    description: 'Ask a local guide about climbing Toubkal, Atlas treks or Sahara tours. Call or WhatsApp +212 671 455 266, or send us a message.' } }));
 router.post('/contact', (req, res) => {
   const { name, email, subject, message, website } = req.body;
   if (website) return res.redirect('/contact?sent=1');
@@ -191,18 +202,29 @@ router.post('/contact', (req, res) => {
 
 // ---------------------------------------------------------------- SEO
 router.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /booking/\nSitemap: ${res.locals.baseUrl}/sitemap.xml\n`);
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /booking/\nDisallow: /api/\nDisallow: /*?q=\nSitemap: ${res.locals.baseUrl}/sitemap.xml\n`);
 });
 router.get('/sitemap.xml', (req, res) => {
   const base = res.locals.baseUrl;
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const tours = db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort, id').all().map(parseTour);
+  const posts = db.prepare('SELECT slug, title, image, updated_at, published_at FROM posts WHERE published = 1 ORDER BY published_at DESC').all();
+  const latest = [...tours, ...posts].map(x => String(x.updated_at || x.published_at || '')).sort().pop() || '';
   const urls = ['/', '/tours', '/treks', '/sahara-tours', '/mountains-and-sahara', '/blog', '/about', '/contact']
-    .map(u => ({ loc: base + u, pri: u === '/' ? '1.0' : '0.8' }));
-  for (const t of db.prepare('SELECT slug, updated_at FROM tours WHERE published = 1').all())
-    urls.push({ loc: `${base}/tours/${t.slug}`, mod: t.updated_at, pri: '0.9' });
-  for (const p of db.prepare('SELECT slug, updated_at FROM posts WHERE published = 1').all())
-    urls.push({ loc: `${base}/blog/${p.slug}`, mod: p.updated_at, pri: '0.7' });
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u =>
-    `<url><loc>${u.loc}</loc>${u.mod ? `<lastmod>${String(u.mod).slice(0, 10)}</lastmod>` : ''}<priority>${u.pri}</priority></url>`).join('\n')}\n</urlset>`);
+    .map(u => ({ loc: base + u, mod: latest, imgs: u === '/' ? ['/img/og/default.jpg'] : u === '/about' ? ['/img/team/team-group.webp'] : [] }));
+  for (const t of tours) urls.push({ loc: `${base}/tours/${t.slug}`, mod: t.updated_at, imgs: [t.image, ...t.gallery].filter(i => i && !/\.svg$/.test(i)).slice(0, 10), title: t.title });
+  for (const p of posts) urls.push({ loc: `${base}/blog/${p.slug}`, mod: p.updated_at || p.published_at, imgs: p.image && !/\.svg$/.test(p.image) ? [p.image] : [], title: p.title });
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(u =>
+    `<url><loc>${esc(u.loc)}</loc>${u.mod ? `<lastmod>${String(u.mod).slice(0, 10)}</lastmod>` : ''}${u.imgs.map(i => `<image:image><image:loc>${esc(base + i)}</image:loc></image:image>`).join('')}</url>`).join('\n')}\n</urlset>`);
+});
+
+// RSS feed of the journal (helps discovery and lets readers subscribe).
+router.get('/rss.xml', (req, res) => {
+  const base = res.locals.baseUrl, s = res.locals.s;
+  const esc = v => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const posts = db.prepare('SELECT * FROM posts WHERE published = 1 ORDER BY published_at DESC LIMIT 30').all();
+  res.type('application/rss+xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>${esc(s.site_name || 'Toubkal Leaders')} – Journal</title><link>${base}/blog</link><description>Guides to Mount Toubkal, the High Atlas and the Sahara by local Amazigh guides.</description><language>en</language>\n${posts.map(p =>
+    `<item><title>${esc(p.title)}</title><link>${base}/blog/${p.slug}</link><guid>${base}/blog/${p.slug}</guid>${p.published_at ? `<pubDate>${new Date(String(p.published_at).replace(' ', 'T') + (String(p.published_at).includes('Z') ? '' : 'Z')).toUTCString()}</pubDate>` : ''}<description>${esc(p.excerpt)}</description></item>`).join('\n')}\n</channel></rss>`);
 });
 
 module.exports = router;

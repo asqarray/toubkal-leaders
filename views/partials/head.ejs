@@ -1,8 +1,11 @@
 <%
   const site = s.site_name || 'Toubkal Leaders';
-  const title = page.title ? `${page.title}${page.title.includes(site) ? '' : ' | ' + site}` : `${site} – Mount Toubkal Treks & Sahara Desert Tours`;
-  const desc = page.description || 'Climb Mount Toubkal, trek the High Atlas and sleep in the Sahara with licensed local Amazigh guides from Imlil. Transparent prices, easy booking, AI travel assistant.';
-  const img = baseUrl + (page.image || '/img/scene-toubkal.svg');
+  // Keep titles under ~60 characters: add the brand only when it fits.
+  const title = !page.title ? `${site} – Mount Toubkal Treks & Sahara Desert Tours`
+    : page.title.includes(site) || (page.title + ' | ' + site).length > 60 ? page.title : `${page.title} | ${site}`;
+  const desc = page.description || 'Climb Mount Toubkal, trek the High Atlas and sleep in the Sahara with local Amazigh guides from Imlil. Honest prices, small groups, easy booking.';
+  const canonical = baseUrl + (page.canonical || reqPath);
+  const img = baseUrl + ogImage(page.image);
 %>
 <!doctype html>
 <html lang="en">
@@ -11,28 +14,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><%= title %></title>
 <meta name="description" content="<%= desc %>">
-<% if (page.keywords) { %><meta name="keywords" content="<%= page.keywords %>"><% } %>
-<% if (page.noindex) { %><meta name="robots" content="noindex"><% } %>
-<link rel="canonical" href="<%= baseUrl + (page.canonical || reqPath) %>">
+<meta name="robots" content="<%= page.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1' %>">
+<link rel="canonical" href="<%= canonical %>">
+<link rel="alternate" hreflang="en" href="<%= canonical %>"><link rel="alternate" hreflang="x-default" href="<%= canonical %>">
 <meta property="og:type" content="<%= page.type || 'website' %>">
+<meta property="og:locale" content="en_GB">
 <meta property="og:site_name" content="<%= site %>">
 <meta property="og:title" content="<%= title %>">
 <meta property="og:description" content="<%= desc %>">
 <meta property="og:image" content="<%= img %>">
-<meta property="og:url" content="<%= baseUrl + (page.canonical || reqPath) %>">
+<% if (/\/img\/og\//.test(img)) { %><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><% } %>
+<meta property="og:image:alt" content="<%= page.title || site %>">
+<meta property="og:url" content="<%= canonical %>">
+<% if (page.published) { %><meta property="article:published_time" content="<%= page.published %>"><% } %>
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<%= title %>">
+<meta name="twitter:description" content="<%= desc %>">
+<meta name="twitter:image" content="<%= img %>">
+<% if (s.google_site_verification) { %><meta name="google-site-verification" content="<%= s.google_site_verification %>"><% } %>
+<% if (s.bing_site_verification) { %><meta name="msvalidate.01" content="<%= s.bing_site_verification %>"><% } %>
 <meta name="theme-color" content="#1e4632">
+<meta name="geo.region" content="MA-07"><meta name="geo.placename" content="Imlil, High Atlas, Morocco">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="<%= site %> journal" href="<%= baseUrl %>/rss.xml">
+<% if (page.preload) { %><link rel="preload" as="image" href="<%= page.preload %>" fetchpriority="high"><% } %>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Noto+Sans+Tifinagh&family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=4">
+<link rel="stylesheet" href="/css/style.css?v=5">
 <script type="application/ld+json"><%- JSON.stringify({
-  '@context': 'https://schema.org', '@type': 'TravelAgency', name: site, url: baseUrl, logo: baseUrl + '/img/logo.svg',
-  telephone: s.phone, email: s.email, address: { '@type': 'PostalAddress', streetAddress: s.address, addressCountry: 'MA' },
-  areaServed: ['High Atlas', 'Mount Toubkal', 'Sahara Desert', 'Morocco'],
+  '@context': 'https://schema.org', '@type': ['TravelAgency', 'LocalBusiness'], '@id': baseUrl + '/#organization', name: site, url: baseUrl + '/',
+  logo: baseUrl + '/img/logo.svg', image: baseUrl + '/img/og/default.jpg',
+  description: 'Locally owned team of Amazigh (Berber) mountain guides in Imlil offering Mount Toubkal climbs, High Atlas treks and Sahara desert tours.',
+  telephone: s.phone, email: s.email, priceRange: '€€',
+  address: { '@type': 'PostalAddress', streetAddress: s.address, addressLocality: 'Imlil', addressRegion: 'Marrakech-Safi', postalCode: '42152', addressCountry: 'MA' },
+  areaServed: [{ '@type': 'Place', name: 'Mount Toubkal' }, { '@type': 'Place', name: 'High Atlas Mountains' }, { '@type': 'Place', name: 'Sahara Desert, Morocco' }],
+  knowsAbout: ['Mount Toubkal ascent', 'High Atlas trekking', 'Winter mountaineering', 'Sahara desert tours', 'Amazigh culture'],
+  founder: { '@type': 'Person', name: 'Mohamed Ait Taleb', jobTitle: 'Managing director & mountain guide' },
+  contactPoint: { '@type': 'ContactPoint', telephone: s.phone, contactType: 'reservations', availableLanguage: ['English', 'French', 'Arabic', 'Tamazight'] },
   sameAs: [s.instagram, s.facebook, s.tripadvisor, s.youtube, s.tiktok].filter(Boolean)
 }).replace(/</g, '\\u003c') %></script>
-<% if (typeof jsonld !== 'undefined' && jsonld) { %><script type="application/ld+json"><%- JSON.stringify(jsonld).replace(/</g, '\\u003c') %></script><% } %>
+<% if (reqPath === '/') { %><script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', '@id': baseUrl + '/#website', name: site, url: baseUrl + '/', publisher: { '@id': baseUrl + '/#organization' },
+  potentialAction: { '@type': 'SearchAction', target: baseUrl + '/blog?q={search_term_string}', 'query-input': 'required name=search_term_string' } }).replace(/</g, '\\u003c') %></script><% } %>
+<% if (typeof jsonld !== 'undefined' && jsonld) { (Array.isArray(jsonld) ? jsonld : [jsonld]).forEach(j => { %><script type="application/ld+json"><%- JSON.stringify(j).replace(/</g, '\\u003c') %></script>
+<% }) } %>
 <% if (s.google_analytics_id) { %>
 <script async src="https://www.googletagmanager.com/gtag/js?id=<%= s.google_analytics_id %>"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','<%= s.google_analytics_id %>');</script>

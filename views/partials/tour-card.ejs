@@ -1,5 +1,5 @@
 <a class="card reveal" href="/tours/<%= t.slug %>">
-  <div class="img"><img src="<%= t.image || '/img/scene-toubkal.svg' %>" alt="<%= t.title %>" loading="lazy">
+  <div class="img"><img src="<%= t.image || '/img/scene-toubkal.svg' %>" alt="<%= t.title %>" loading="lazy" decoding="async" width="900" height="600">
     <span class="badge <%= t.category %>"><%= t.category === 'trek' ? 'Trek' : t.category === 'sahara' ? 'Sahara' : 'Mountains + Desert' %></span>
     <span class="price"><small>from</small><% if (t.old_price_eur) { %><s><%= money(t.old_price_eur) %></s><% } %><%= money(t.price_eur) %></span></div>
   <div class="body"><h3><%= t.title %></h3><p><%= t.summary %></p>

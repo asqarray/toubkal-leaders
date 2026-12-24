@@ -370,7 +370,7 @@ router.get('/settings', (req, res) => {
 router.post('/settings', (req, res) => {
   const allowed = ['site_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'admin_notify_email', 'mail_from', 'signature_name',
     'account_holder', 'bank_name', 'iban', 'swift', 'deposit_percent', 'deposit_deadline_days', 'currency', 'cancellation_policy', 'payment_instructions_extra',
-    'smtp_host', 'smtp_port', 'smtp_user', 'smtp_secure', 'deepseek_model', 'deepseek_base_url', 'ai_persona', 'ai_knowledge', 'email_language',
+    'smtp_host', 'smtp_port', 'smtp_user', 'smtp_secure', 'deepseek_model', 'deepseek_base_url', 'ai_persona', 'ai_knowledge', 'google_site_verification', 'bing_site_verification', 'email_language',
     'instagram', 'facebook', 'tripadvisor', 'youtube', 'tiktok', 'google_analytics_id', 'base_url', 'years_experience', 'toubkal_summits', 'winter_months'];
   for (const k of allowed) if (k in req.body) setSetting(k, String(req.body[k]).trim());
   setSetting('ai_enabled', req.body.ai_enabled ? '1' : '0');

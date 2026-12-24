@@ -17,6 +17,7 @@ html { scroll-behavior: smooth; overflow-x: clip; }
 body, main { overflow-x: clip; }
 body { margin: 0; font-family: var(--ff-body); color: var(--ink); background: var(--sand-2); line-height: 1.65; font-size: 17px; -webkit-font-smoothing: antialiased; }
 img { max-width: 100%; display: block; }
+img[width][height] { height: auto; }
 a { color: var(--terra); text-decoration: none; }
 a:hover { color: var(--henna); }
 h1, h2, h3, h4 { font-family: var(--ff-head); font-weight: 400; line-height: 1.15; margin: 0 0 .5em; color: var(--primary); }

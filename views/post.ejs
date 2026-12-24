@@ -1,8 +1,16 @@
 <%
-const jsonld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.title, description: post.meta_description || post.excerpt,
-  image: baseUrl + (post.image || '/img/scene-toubkal.svg'), datePublished: post.published_at, dateModified: post.updated_at,
-  author: { '@type': 'Organization', name: s.site_name }, publisher: { '@type': 'Organization', name: s.site_name, logo: { '@type': 'ImageObject', url: baseUrl + '/img/logo.svg' } },
-  mainEntityOfPage: baseUrl + '/blog/' + post.slug, keywords: post.tags };
+const url = baseUrl + '/blog/' + post.slug;
+const faqPart = (String(post.content).split(/^## .*(?:FAQ|Frequently asked).*$/im)[1] || '').split(/^## /m)[0];
+const faq = [...faqPart.matchAll(/^### (.+)\n+([\s\S]*?)(?=^### |$(?![\s\S]))/gm)].map(m => ({ q: m[1].trim(), a: m[2].replace(/[*_`>#]/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim() })).filter(f => f.a);
+const jsonld = [{ '@context': 'https://schema.org', '@type': 'BlogPosting', '@id': url + '#article', headline: post.title, description: post.meta_description || post.excerpt,
+  image: baseUrl + ogImage(post.image), datePublished: post.published_at, dateModified: post.updated_at || post.published_at,
+  author: { '@type': 'Organization', name: s.site_name, url: baseUrl + '/about' }, publisher: { '@id': baseUrl + '/#organization' },
+  mainEntityOfPage: url, articleSection: post.category, keywords: post.tags, wordCount: String(post.content).split(/\s+/).length, inLanguage: 'en' },
+ { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: baseUrl + '/' },
+    { '@type': 'ListItem', position: 2, name: 'Journal', item: baseUrl + '/blog' },
+    { '@type': 'ListItem', position: 3, name: post.title, item: url }] }];
+if (faq.length) jsonld.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
 %>
 <%- include('partials/head', { jsonld }) %>
 <%- include('partials/header') %>

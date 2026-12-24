@@ -70,11 +70,21 @@ function seedIfEmpty() {
     const ins = db.prepare(`INSERT INTO posts(slug, title, excerpt, content, image, category, tags, keyword, meta_title, meta_description, published_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?)`);
     for (const p of posts) ins.run(p.slug, p.title, p.excerpt, p.content.trim(), p.image, p.category, p.tags, p.keyword, p.meta_title, p.meta_description, p.date);
+    applyPostPhotos(db);
   }
 }
 
 // Put the real mount-toubkal.com photos on the tours. Only replaces a tour's
 // picture if it is still a built-in illustration, so admin choices are kept.
+// Journal covers: replace drawn illustrations with real photos (never overrides an uploaded image).
+function applyPostPhotos(db) {
+  const MAP = require('./post-photos');
+  const upd = db.prepare("UPDATE posts SET image = ? WHERE slug = ? AND (image IS NULL OR image = '' OR image LIKE '/img/scene-%')");
+  let n = 0;
+  for (const [slug, img] of Object.entries(MAP)) n += upd.run(img, slug).changes;
+  return n;
+}
+
 function applyPhotos(db, { force = false } = {}) {
   const PHOTOS = require('./photos');
   const upd = db.prepare('UPDATE tours SET image = ?, gallery = ? WHERE slug = ?');
@@ -124,4 +134,4 @@ function applyVideos(db, { force = false } = {}) {
   return n;
 }
 
-module.exports = { seedIfEmpty, applyPhotos, applyPrices, applyTeam, applyVideos };
+module.exports = { seedIfEmpty, applyPhotos, applyPostPhotos, applyPrices, applyTeam, applyVideos };
