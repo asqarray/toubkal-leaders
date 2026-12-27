@@ -130,7 +130,7 @@ function middleware(req, res, next) {
 }
 
 // Strings used by public/js/main.js (sent to the browser as window.I18N on non-English pages).
-const JS_KEYS = ['the Atlas', 'the Sahara', 'the dunes', 'Amnay is planning your journey', 'from €{0}', '{0} day(s)',
+const JS_KEYS = ['Please check your email address.', 'the Atlas', 'the Sahara', 'the dunes', 'Amnay is planning your journey', 'from €{0}', '{0} day(s)',
   'Sorry, the planner is resting. Please try the chat or contact us.', 'Per person (winter price)', 'Per person (summer price)',
   'Per person', 'Reserving…', 'Copied ✓', 'Guide · human', 'Amnay · AI', 'My email is {0}',
   'Easy', 'Easy – Moderate', 'Moderate', 'Moderate – Challenging', 'Challenging', 'Challenging (winter)'];

@@ -108,6 +108,18 @@ Amnay answers travel questions from the site's own content (tours, prices, itine
 
 After each message the AI keeps a **sales profile** of the conversation (dates, group, interests, doubts, score 0–100, stage, next step). It is shown in **Admin → Inbox** (filter "Best leads"). When a guest gives their email, the **trip details email** goes out at once (itinerary, what is included, their price, booking button), and the AI **follow-up** 24 hours later if they have not booked.
 
+## Welcome message and free guides (lead generation)
+
+A few seconds after a visitor lands (8 by default), or when they scroll halfway down, Amnay greets them in their language and offers a free guide in exchange for their email:
+- the **Toubkal Climbing Guide** on mountain pages, the **Sahara Desert Guide** on desert pages;
+- the guide is emailed at once as a PDF in their language, with a link to the web version (`/guides/toubkal`, `/guides/sahara`) and the matching trips;
+- the chat then opens and Amnay asks when they travel and how many they are, so the sales conversation starts; the AI follow-up email goes out the next day;
+- the lead appears in **Admin → Inbox** (marked 📘 guide, with its sales profile) and you get an email.
+
+The message shows once per visitor (not again for 3 days if they close it), never on booking, contact or guide pages. Turn it off or change the delay in **Settings → Automatic replies**. In the chat, Amnay also offers the guide when a visitor is interested but not ready to book.
+
+The guide texts are in `views/guides/`. After changing them, run `npm run i18n` (translations) and `npm run guides` (the PDFs, on a computer with Playwright; the site must be running locally).
+
 ## Automatic replies
 
 **Admin → Settings → 🤖 Automatic replies.** Amnay answers guests for you, in their language, from the website's facts:

@@ -251,5 +251,44 @@
   $$('.quick button', chat).forEach(b => b.addEventListener('click', () => send(b.textContent)));
   $('.email-bar button', chat)?.addEventListener('click', () => { const v = $('.email-bar input', chat).value; if (v) { send(T('My email is {0}').replace('{0}', v)); $('.email-bar', chat).hidden = true; } });
   if (token && sessionStorage.getItem('tl_chat_open')) open();
+
+  // ---- welcome message: Amnay greets the visitor and offers the free guide (once; not again for 3 days if closed)
+  const wel = $('#welcome');
+  if (wel) {
+    const closedAt = +localStorage.getItem('tl_welcome_closed') || 0;
+    const skip = localStorage.getItem('tl_lead') || Date.now() - closedAt < 3 * 864e5 || sessionStorage.getItem('tl_chat_open');
+    const hide = () => { wel.classList.remove('show'); setTimeout(() => { wel.hidden = true; }, 400); };
+    let shown = false;
+    const show = () => {
+      if (shown || skip || chat.classList.contains('open')) return;
+      shown = true; wel.hidden = false; requestAnimationFrame(() => wel.classList.add('show'));
+    };
+    if (!skip) {
+      const delay = Math.max(2, +wel.dataset.delay || 8) * 1000, t0 = Date.now();
+      setTimeout(show, delay);
+      addEventListener('scroll', () => {
+        const pct = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+        if (pct > 0.45 && Date.now() - t0 > 3000) show();
+      }, { passive: true });
+    }
+    $('.w-close', wel).addEventListener('click', () => { localStorage.setItem('tl_welcome_closed', Date.now()); hide(); });
+    launch.addEventListener('click', hide);
+    $('.w-chat', wel).addEventListener('click', hide);
+    $('.w-form', wel).addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = e.target, btn = $('button', f), email = f.email.value.trim();
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, guide: wel.dataset.guide, lang: LANG, page: location.pathname, token }) });
+        const data = await r.json();
+        if (!r.ok) { f.email.setCustomValidity(T('Please check your email address.')); f.email.reportValidity(); f.email.setCustomValidity(''); btn.disabled = false; return; }
+        localStorage.setItem('tl_lead', '1');
+        token = data.token; localStorage.setItem('tl_chat', token); started = false; lastId = 0; msgs.innerHTML = '';
+        f.hidden = true; $('.w-small', wel).hidden = true; $('.w-done', wel).hidden = false;
+        if (window.gtag) gtag('event', 'generate_lead', { method: 'free_guide', guide: wel.dataset.guide });
+        setTimeout(() => { hide(); open(); }, 1800);
+      } catch { btn.disabled = false; }
+    });
+  }
   addEventListener('beforeunload', () => chat.classList.contains('open') ? sessionStorage.setItem('tl_chat_open', 1) : sessionStorage.removeItem('tl_chat_open'));
 })();

@@ -185,6 +185,16 @@ router.get('/blog/:slug', (req, res, next) => {
       canonical: `/blog/${post.slug}`, keywords: post.tags } });
 });
 
+// ---------------------------------------------------------------- free guides (lead magnet)
+router.get('/guides/:slug', (req, res, next) => {
+  const { GUIDES } = require('../guides');
+  const guide = GUIDES[req.params.slug];
+  if (!guide) return next();
+  const tours = guide.tours.map(slug => db.prepare('SELECT * FROM tours WHERE slug = ? AND published = 1').get(slug)).filter(Boolean).map(parseTour).map(tr.localizer('tour', req.lang));
+  res.render('guide', { guide, tours, pdfUrl: `/guides/${guide.pdf}-${req.lang}.pdf`,
+    page: { title: guide.title, description: guide.subtitle, image: guide.image, canonical: `/guides/${guide.slug}` } });
+});
+
 // ---------------------------------------------------------------- static pages
 router.get('/about', (req, res) => {
   const team = db.prepare('SELECT * FROM team WHERE published = 1 ORDER BY sort, id').all().map(tr.localizer('team', req.lang));
@@ -224,7 +234,7 @@ router.get('/sitemap.xml', (req, res) => {
   const tours = db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY sort, id').all().map(parseTour).map(tr.localizer('tour', req.lang));
   const posts = db.prepare('SELECT slug, title, image, updated_at, published_at FROM posts WHERE published = 1 ORDER BY published_at DESC').all();
   const latest = [...tours, ...posts].map(x => String(x.updated_at || x.published_at || '')).sort().pop() || '';
-  const urls = ['/', '/tours', '/treks', '/sahara-tours', '/mountains-and-sahara', '/blog', '/about', '/contact']
+  const urls = ['/', '/tours', '/treks', '/sahara-tours', '/mountains-and-sahara', '/blog', '/about', '/contact', '/guides/toubkal', '/guides/sahara']
     .map(u => ({ loc: base + u, mod: latest, imgs: u === '/' ? ['/img/og/default.jpg'] : u === '/about' ? ['/img/team/team-group.webp'] : [] }));
   for (const t of tours) urls.push({ loc: `${base}/tours/${t.slug}`, mod: t.updated_at, imgs: [t.image, ...t.gallery].filter(i => i && !/\.svg$/.test(i)).slice(0, 10), title: t.title });
   for (const p of posts) urls.push({ loc: `${base}/blog/${p.slug}`, mod: p.updated_at || p.published_at, imgs: p.image && !/\.svg$/.test(p.image) ? [p.image] : [], title: p.title });

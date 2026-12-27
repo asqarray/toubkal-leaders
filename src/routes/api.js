@@ -97,6 +97,38 @@ router.post('/chat/message', limit(30, 600e3), async (req, res) => {
   res.json({ messages: publicMessages(conv.id, after), mode: fresh.mode });
 });
 
+// Free guide requested from the welcome message: create the lead, email the guide, continue in the chat.
+router.post('/lead', limit(8, 600e3), (req, res) => {
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 160);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return res.status(400).json({ error: 'email' });
+  const lang = i18n.CODES.includes(req.body.lang) ? req.body.lang : 'en';
+  const { GUIDES, guideFor } = require('../guides');
+  const g = GUIDES[req.body.guide] || guideFor(String(req.body.page || ''));
+  let conv = req.body.token ? byToken(String(req.body.token)) : null;
+  if (!conv) { const c = createConversation({ email, channel: 'chat' }); conv = db.prepare('SELECT * FROM conversations WHERE id = ?').get(c.id); }
+  let lead = {}; try { lead = JSON.parse(conv.lead || '{}') || {}; } catch {}
+  Object.assign(lead, { guide: g.slug, source: lead.source || 'free guide', interests: [...new Set([...(lead.interests || []), g.slug === 'sahara' ? 'Sahara' : 'Toubkal'])] });
+  if (!lead.summary) lead.summary = `Asked for the free ${g.short} from ${String(req.body.page || '/').slice(0, 80)}.`;
+  if (!lead.next_step) lead.next_step = 'Wait for their answer in the chat; the follow-up email goes out tomorrow.';
+  db.prepare(`UPDATE conversations SET email = ?, lang = ?, lead = ?, lead_score = MAX(COALESCE(lead_score, 0), 35), lead_stage = COALESCE(lead_stage, 'interested') WHERE id = ?`)
+    .run(email, lang, JSON.stringify(lead), conv.id);
+  const T = x => i18n.t(lang, x);
+  const sahara = g.slug === 'sahara';
+  if (!db.prepare('SELECT 1 FROM messages WHERE conversation_id = ?').get(conv.id)) {
+    addMessage(conv.id, 'assistant', sahara ? T('Azul! 👋 I am Amnay, the AI guide of Toubkal Leaders. Dreaming of the Sahara? I can email you our free Sahara Desert Guide: which desert to choose, how many days, the best months and what to pack.')
+      : T('Azul! 👋 I am Amnay, the AI guide of Toubkal Leaders. Planning to climb Toubkal? I can email you our free Toubkal Climbing Guide: the best season, 2 or 3 days, altitude tips and the full packing list.'));
+  }
+  addMessage(conv.id, 'user', `${T('Please send me the free guide.')} (${email})`);
+  addMessage(conv.id, 'assistant', sahara ? T('Done! Your Sahara Desert Guide is on its way to your inbox (check your spam folder too). To help you plan: when would you like to go, and how many days do you have?')
+    : T('Done! Your Toubkal Climbing Guide is on its way to your inbox (check your spam folder too). To help you plan: when would you like to climb, and how many of you are coming?'));
+  db.prepare('UPDATE conversations SET unread = 0 WHERE id = ?').run(conv.id);
+  const automation = require('../automation');
+  automation.sendGuide(conv.id);
+  automation.syncConversation(conv.id);
+  mailer.notifyAdmin(`New lead: ${email} asked for the ${g.short}`, `<p>${mailer.esc(email)} asked for the free ${mailer.esc(g.title)} (${mailer.esc(lang.toUpperCase())}, page ${mailer.esc(String(req.body.page || '/'))}). The guide was emailed and the conversation is in Admin → Inbox.</p>`).catch(() => {});
+  res.json({ ok: true, token: conv.token, messages: publicMessages(conv.id, 0) });
+});
+
 router.get('/chat/poll', limit(240, 600e3), (req, res) => {
   const conv = byToken(req.query.token);
   if (!conv) return res.status(404).json({ error: 'not found' });

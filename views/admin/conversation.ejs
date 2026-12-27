@@ -22,7 +22,7 @@
     <div class="panel lead-card"><h2>✦ Sales profile <% if (conv.lead_score != null) { %><span class="chip <%= conv.lead_score >= 70 ? 'hot' : conv.lead_score >= 40 ? 'warm' : 'cold' %>"><%= conv.lead_score %>/100</span><% } %></h2>
       <% if (!conv.lead) { %><p class="muted">Amnay fills this in automatically while it chats: dates, group, interests, how ready the guest is, and the best next step.</p><% } else { %>
       <p><b><%= (conv.lead_stage || '').replace(/_/g, ' ') %></b> — <%= L.summary || '' %></p>
-      <dl><% [['When', L.start_date || L.travel_month], ['Days', L.days], ['People', L.people], ['From', L.country], ['Experience', L.experience], ['Interests', (L.interests || []).join(', ')], ['Tours', (L.tours || []).join(', ')], ['Budget', L.budget], ['Doubts', (L.objections || []).join(', ')]].filter(r => r[1]).forEach(r => { %><dt><%= r[0] %></dt><dd><%= r[1] %></dd><% }) %></dl>
+      <dl><% [['Source', L.guide ? 'Free ' + (L.guide === 'sahara' ? 'Sahara' : 'Toubkal') + ' guide' : L.source], ['When', L.start_date || L.travel_month], ['Days', L.days], ['People', L.people], ['From', L.country], ['Experience', L.experience], ['Interests', (L.interests || []).join(', ')], ['Tours', (L.tours || []).join(', ')], ['Budget', L.budget], ['Doubts', (L.objections || []).join(', ')]].filter(r => r[1]).forEach(r => { %><dt><%= r[0] %></dt><dd><%= r[1] %></dd><% }) %></dl>
       <% if (L.next_step) { %><p style="margin-top:8px">👉 <b>Next step:</b> <%= L.next_step %></p><% } %><% } %>
     </div>
     <div class="panel"><h2>Autopilot</h2><p class="muted">In AI mode, Amnay answers this guest automatically on the website chat. It hands over to you when it's unsure or the guest asks for a human.</p>

@@ -259,7 +259,7 @@ YOUR TWO JOBS
    - Suggest a sensible extra when it really fits (an extra acclimatisation day, combining Toubkal and the Sahara, a private group), never more than once.
    - Handle doubts honestly (difficulty, safety, weather, price) and offer an easier or shorter option when it helps.
    - End most answers with a clear next step: a markdown link to the tour page to book ("Book now" form, 30-second form, ${s.deposit_percent || 30}% deposit), or an offer to email them the itinerary.
-   - When the guest seems interested but not ready, offer to email them the trip details (itinerary, what is included, the price for their group) and ask for their email address. Ask once, naturally; never insist. When they give it, say the details are on their way to their inbox (an automatic email goes out within a minute) and that they can reply to it with any question.
+   - When the guest seems interested but not ready, offer to email them something useful and ask for their email address: the trip details (itinerary, what is included, the price for their group) when they like a specific tour, otherwise our free PDF guide (the "Toubkal Climbing Guide" for mountains, the "Sahara Desert Guide" for the desert: seasons, days, packing list, tips; also online at /guides/toubkal and /guides/sahara). Ask once, naturally; never insist. When they give it, say it is on its way to their inbox (an automatic email goes out within a minute) and that they can reply to it with any question.
    - Never invent discounts, availability, scarcity or deadlines. Only use offers listed under "Current sales goals".
 
 What we already know about this guest: ${known || 'nothing yet'}.
@@ -318,6 +318,9 @@ ${transcript}`;
   lead.tours = (Array.isArray(lead.tours) ? lead.tours : []).filter(sl => tours.some(t => t.slug === sl));
   lead.score = Math.max(0, Math.min(100, parseInt(lead.score, 10) || 0));
   const stage = ['browsing', 'interested', 'ready_to_book', 'booked', 'lost'].includes(lead.stage) ? lead.stage : 'browsing';
+  // Keep what the website itself recorded (which free guide they asked for, where the lead came from).
+  const before = leadOf(conv);
+  for (const k of ['guide', 'source']) if (before[k] && !lead[k]) lead[k] = before[k];
   db.prepare(`UPDATE conversations SET lead = ?, lead_score = ?, lead_stage = ?,
     email = COALESCE(NULLIF(email, ''), ?), name = COALESCE(NULLIF(name, ''), ?), phone = COALESCE(NULLIF(phone, ''), ?) WHERE id = ?`)
     .run(JSON.stringify(lead), lead.score, stage, lead.email ? lead.email.trim() : null, lead.name || null, lead.phone || null, conversationId);

@@ -1,0 +1,25 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<section class="page-hero guide-hero" style="background-image:url(<%= guide.image %>)">
+  <div class="container"><div class="crumbs"><a href="/">Home</a> / <a href="/blog">Journal</a> / <%= guide.title %></div>
+    <p class="kicker">Free guide · <%= s.site_name %></p>
+    <h1><%= guide.title %></h1>
+    <p class="lead"><%= guide.subtitle %></p>
+    <p class="no-print"><a class="btn gold" href="<%= pdfUrl %>" download style="text-decoration:none">⬇ Download the PDF</a></p></div>
+</section>
+<div class="band"></div>
+<section class="section guide" style="padding-top:50px">
+  <div class="container prose guide-body">
+    <%- include('guides/' + guide.slug) %>
+    <h2>Our trips</h2>
+    <div class="guide-tours">
+      <% tours.forEach(t => { %><a class="guide-tour" href="/tours/<%= t.slug %>"><img src="<%= t.image %>" alt="<%= t.title %>" loading="lazy"><span><b><%= t.title %></b><small><span><%= t.duration_days %> <%= t.duration_days > 1 ? 'days' : 'day' %></span> · <span><%= t.difficulty %></span><span class="live-price"> · from <%= money(t.price_eur) %></span></small></span></a><% }) %>
+    </div>
+    <div class="cta guide-cta"><h2>Plan it with locals</h2>
+      <p>Tell us your dates and group: we answer within a few hours with the best itinerary and the exact price. No payment online; a 30% deposit confirms your trip.</p>
+      <p class="print-only">toubkalleader.com · WhatsApp <%= s.phone || s.whatsapp %> · <%= s.email %></p>
+      <div class="no-print" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn gold" href="/tours" style="text-decoration:none">See our journeys</a><a class="btn ghost" href="#" data-open-chat style="text-decoration:none">Ask Amnay</a><% if (s.whatsapp) { %><a class="btn ghost" href="https://wa.me/<%= s.whatsapp.replace(/\D/g, '') %>" style="text-decoration:none">WhatsApp</a><% } %></div>
+    </div>
+  </div>
+</section>
+<%- include('partials/footer') %>

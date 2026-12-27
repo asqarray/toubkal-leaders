@@ -24,7 +24,7 @@ const alt = parseInt(String(tour.max_altitude || '').replace(/[^\d]/g, '')) || 0
 <%- include('partials/header') %>
 <section class="page-hero" style="background-image:url(<%= tour.image %>);padding-bottom:120px">
   <div class="container"><div class="crumbs"><a href="/">Home</a> / <a href="<%= tour.category === 'trek' ? '/treks' : tour.category === 'sahara' ? '/sahara-tours' : '/mountains-and-sahara' %>"><%= tour.category === 'trek' ? 'Treks' : tour.category === 'sahara' ? 'Sahara tours' : 'Mountains + Sahara' %></a> / <%= tour.title %></div>
-    <span class="eyebrow" style="color:var(--saffron-2)"><%= tour.duration_days %> day<%= tour.duration_days > 1 ? 's' : '' %> · <%= tour.difficulty %></span>
+    <span class="eyebrow" style="color:var(--saffron-2)"><span><%= tour.duration_days %> day<%= tour.duration_days > 1 ? 's' : '' %></span> · <span><%= tour.difficulty %></span></span>
     <h1><%= tour.title %></h1><p class="lead"><%= tour.summary %></p></div>
 </section>
 <div class="band"></div>

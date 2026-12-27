@@ -35,6 +35,8 @@
 / Mountains & Sahara
 / Sahara Desert Tour – {0} Days Merzouga
 / Sahara Desert Tours
+/ The Sahara Desert Guide
+/ The Toubkal Climbing Guide
 / Toubkal & Ouanoukrim – Two {0} m Peaks – {1} Days
 / Toubkal Circuit Trek – {0} Days
 / Toubkal Summit & Sahara Dunes – {0} Days
@@ -45,12 +47,18 @@
 A Toubkal Leaders group on the summit of Mount Toubkal in winter
 A few ideas for your trip to Morocco.
 A few letters
+A light headache at the refuge is normal. If it gets worse, or comes with nausea or dizziness, tell your guide: going down is the cure.
 A locally owned team of Amazigh mountain guides, muleteers, drivers, porters and cooks, raised in the Atlas Mountains at the foot of North Africa's highest peak.
+A mule carries your main bag (about {0} kg per person). You only carry a daypack.
 A people of mountains and desert
 A scarf or chèche for the wind (we show you how to tie it)
 A spread of
+A warm fleece or down jacket
+A wide hat or a desert scarf (your camel guide shows you how to tie it)
+A zip bag for your phone (sand!)
 A {0}-week training plan
 AI assistant + human guides
+AI guide · Toubkal Leaders
 AI travel guide · humans on standby
 AI trip planner
 AI-powered
@@ -82,6 +90,7 @@ Already paid? Thank you! Please reply to this email with your transfer receipt s
 Alternatives
 Altitude
 Altitude profile
+Altitude: how to feel good
 Amazigh
 Amazigh Culture
 Amazigh Culture ({0})
@@ -99,8 +108,10 @@ Amud — respect
 An
 An official holiday
 Ancient roots
+Any question about your trip? Simply reply to this email: our guides and Amnay, our AI assistant, answer you.
 Anything else? (e.g. honeymoon, kids aged {0}, vegetarian)
 April
+April and November:
 April – June, September – November
 April – November
 April – November (winter version available)
@@ -112,6 +123,7 @@ Aroumd → Sidi Chamharouch ({0} m)
 Arrival by camel
 As promised in our chat, here are the details of {tour}.
 Asgas amggaz!
+Ask Amnay
 Ask Amnay · AI guide
 Ask a local guide about climbing Toubkal, Atlas treks or Sahara tours. Call or WhatsApp +{0} {1} {2} {3}, or send us a message.
 Ask a question
@@ -121,6 +133,7 @@ Ask the AI guide
 Ask us anything
 Asni
 At a glance
+At night and in your bag
 Atlas Mountains
 Atlas Mountains ({0})
 Atlas Mountains Day Hike from Marrakech
@@ -136,9 +149,12 @@ Azul
 Azul Lucía!
 Azul!
 Azul! ⵣ I'm Amnay, the Toubkal Leaders assistant. Ask me anything about climbing Toubkal, Atlas treks or Sahara tours — prices, seasons, what to pack. A human guide can also join the chat anytime.
+Azul! 👋 I am Amnay, the AI guide of Toubkal Leaders. Dreaming of the Sahara? I can email you our free Sahara Desert Guide: which desert to choose, how many days, the best months and what to pack.
+Azul! 👋 I am Amnay, the AI guide of Toubkal Leaders. Planning to climb Toubkal? I can email you our free Toubkal Climbing Guide: the best season, {0} or {1} days, altitude tips and the full packing list.
 Aït Benhaddou
 Aït Benhaddou & Todra Gorge
 Aït Benhaddou UNESCO kasbah
+Aït Benhaddou, the UNESCO-listed ksar seen in countless films
 Aït Bouguemez valley
 Bab Er-Rob
 Back over the Atlas to Marrakech.
@@ -269,6 +285,8 @@ Daypack ({0}–{1} L) and {2} litres of water
 Days available
 Daytime
 December
+December to February:
+December to March:
 December – March
 December–March (crampons required).
 Deciding
@@ -297,19 +315,24 @@ Do you need a guide?
 Documents & money
 Does fitness prevent AMS?
 Don't forget
+Done! Your Sahara Desert Guide is on its way to your inbox (check your spam folder too). To help you plan: when would you like to go, and how many days do you have?
+Done! Your Toubkal Climbing Guide is on its way to your inbox (check your spam folder too). To help you plan: when would you like to climb, and how many of you are coming?
 Down jacket for the evenings
 Down jacket, warm gloves and a hat
 Draa
 Draa valley palm groves
 Dried fruits and nuts
 Drink tea on a rooftop
+Drink three to four litres of water a day.
 Drink {0}–{1} litres
 Drinks
 Drinks other than tea & water
 Drive:
 Dunes
 Duration
+During the day
 Earplugs (refuge dorms!)
+Earplugs for the dormitory
 Easier, no altitude
 Easy
 Easy / family
@@ -322,6 +345,7 @@ Erg Chigaga Wild Sahara
 Erg Chigaga guide
 Erg Chigaga vs Merzouga
 Erg Chigaga – {0} Days
+Erg Chigaga:
 Error
 Etiquette tips
 Evening
@@ -340,13 +364,17 @@ Find your trek
 Fit & experienced
 Fit, experienced hikers
 Fitness
+Fleece or light down jacket
 Following up on your chat with Amnay
 Footwear
 For a {0}-day Toubkal climb, leave
 For the mountain, its weather and the people who live there.
 Foum Zguid
 France · Mount Toubkal Trek – {0} Days
+Free PDF in your language. We also send a few useful tips; unsubscribe anytime.
 Free baggage storage in Imlil
+Free guide
+Free guide · Toubkal Leaders
 Friday
 From
 From December to March, the
@@ -359,8 +387,11 @@ Gallery
 Generally from late May to October.
 Germany · Sahara Desert Tour – {0} Days
 Get
+Getting there:
 Getting to Imlil
+Gloves and a beanie, even in summer
 Gnawa
+Good sunglasses
 Good taste, lots of driving
 Good to know
 Great for experienced hikers
@@ -370,10 +401,14 @@ Guide · human
 Guide, mule and transfer costs are
 Guides written by guides
 Handcrafted journeys
+Hat, sunglasses, sunscreen and lip balm
 Headache (the most common sign)
 Headtorch for the early summit start
+Headtorch with spare batteries
 Height
+Hello
 Henna
+Here is your free guide, as promised. You will find the PDF attached to this email, and you can also read it online:
 High Atlas Treks
 Higher
 Highlights
@@ -406,6 +441,7 @@ Hungry?
 I'm dreaming of…
 Ice axe and a helmet
 If Toubkal is the famous one,
+If you can hike six to eight hours with a daypack, you can climb Toubkal. The first day climbs gently through the villages and the Mizane valley to the refuge. Summit day is the hard one: about {0} m up to the summit before sunrise, then around {1} m down to Imlil.
 If you've seen geometric letters like
 Ighil M'Goun ({0} m)
 Ikkiss – Imlil – Marrakech
@@ -413,14 +449,18 @@ Imazighen
 Imlil
 Imlil ({0} m)
 Imlil is about
+Imlil is about {0}h{1} from Marrakech by private transfer. All our treks include the transfer from your hotel or riad.
 Imlil {0} m
 Imlil → Aroumd ({0} m)
+Imlil, {0} m
 In the early {0}s, Morocco's
 In the meantime
 In this article
+In villages, covering shoulders and knees is appreciated, for men and women.
 Included
 Instantly receive an email with our bank (IBAN) details to pay your deposit.
 Insulated winter boots compatible with crampons
+Insurance:
 Iriki dry lake
 Is M'Goun harder than Toubkal?
 Is Morocco safe for trekking?
@@ -451,9 +491,11 @@ January
 January – February
 Journal
 July
+July and August:
 July – August
 July–August.
 June
+June to August:
 June to early October.
 Jun–Aug
 Just a friendly reminder: we have not received the deposit for your booking yet. Your place stays reserved while we wait for it.
@@ -473,6 +515,8 @@ Libyco-Berber script
 Licensed & safe
 Licensed guide
 Licensed guides, first aid, daily weather checks. We turn back when needed.
+Light shoes for the refuge
+Light trousers or a long skirt
 Light trousers or long skirt
 Light, long clothing against sun and sand
 Link not valid
@@ -483,10 +527,13 @@ Locally owned team of Amazigh (Berber) mountain guides in Imlil offering Mount T
 Logistics
 Long day + altitude
 Long ridge, high plateau
+Long trousers, warm socks and a beanie
 Long trousers, warm socks, beanie
+Loose, light clothes with long sleeves
 Loose, light, long sleeves
 Lost in the Atlas?
 Lower
+Luggage:
 Lukas M.
 Lunch & mint tea
 Lunch with an Amazigh family
@@ -501,10 +548,12 @@ M'Goun trek
 M'Goun vs Toubkal
 M'Hamid El Ghizlane
 Main bag (carried by mule)
+Main bag (carried by the mule)
 Managing director & mountain guide
 Mandatory gear
 Many longer treks descend the
 March
+March to May:
 Marco R.
 Marrakech
 Marrakech (ends in Fes)
@@ -526,6 +575,7 @@ Max altitude
 May
 May – June
 May – October
+May, June, September and October:
 May–June and September–October
 Meet Toubkal Leaders: a family team of licensed Amazigh guides born below Mount Toubkal, guiding treks and Sahara tours for over {0} years.
 Meet the team
@@ -535,9 +585,11 @@ Menu
 Merzouga
 Merzouga (Erg Chebbi)
 Merzouga / Erg Chebbi
+Merzouga and Erg Chebbi:
 Merzouga desert camp
 Merzouga vs Zagora
 Merzouga – Marrakech
+Merzouga, Zagora or Erg Chigaga, how many days, the best months, the desert camp and what to wear.
 Message
 Message (optional)
 Message us on WhatsApp
@@ -553,6 +605,7 @@ Mohamed Driouch
 Mohamed Driouch, Trekking guide
 Mohamed Id Mensour
 Mohamed Id Mensour, Mountain guide
+Money:
 Month
 Month by month
 More desert:
@@ -584,6 +637,7 @@ Mountains & Sahara Combined Tours | Toubkal Leaders
 Mountains & desert on video
 Mountains + Desert
 Mountains + Sahara
+Mountains and desert in one trip
 Moustpha
 Moustpha, Trekking guide
 Much harder, more altitude
@@ -604,13 +658,16 @@ No backtracking — ends in Fes
 No card needed. You'll receive an email with our bank details (IBAN) to pay the deposit. Balance paid on arrival.
 No hidden extras. Book online, pay a small deposit by bank transfer, settle the rest on arrival.
 No. Bring cash from Marrakech.
+Nobody needs climbing experience in summer. What helps most: a few long walks with ascent in the weeks before, broken-in boots and trekking poles for the descent.
 Nomad family visit
 Nomad shepherd encampments
+Non-technical
 Not included
 Note:
 November
 November–February: nights near {0} °C
 October
+October to April is ideal. Summer is very hot during the day, but nights in the dunes are still magical.
 October – April
 Of course — a member of our team will reply here as soon as possible (usually within a few hours). Leave your email so we can also answer you there.
 Off the beaten path
@@ -625,9 +682,11 @@ Option {0}: Agafay "desert"
 Option {0}: Ouirgane and Lalla Takerkoust
 Option {0}: Ourika Valley
 Optional luxury camp upgrade
+Or ask me a question →
 Other
 Ouarzazate
 Ouarzazate – Marrakech
+Ouarzazate, the "door of the desert"
 Our
 Our Amazigh guides answer every question — or ask Amnay, our AI assistant, right now.
 Our bank details are on their way to your inbox.
@@ -640,10 +699,12 @@ Our recommended Sahara tour.
 Our safety rules
 Our story
 Our travel guides: seasons, packing, difficulty
+Our trips
 Our values
 Our verdict
 Pacing
 Packing for winter
+Packing list
 Page not found
 Page not found | Toubkal Leaders
 Palm groves of the
@@ -651,6 +712,7 @@ Part of the team since {0}
 Pass the shrine of Sidi Chamharouch
 Passport (checked at the park entrance)
 Passport (needed at the refuge)
+Passport and cash
 Payment reference
 People are surprised:
 People here speak
@@ -712,7 +774,9 @@ Play video – {0} Days Across Morocco’s M’Goun Massif | No Talking
 Play video – {0}-Day Sahara Desert Tour from Marrakech | Atlas Mountains, Ait Ben Haddou, Ouarzazate, Erg Chebbi
 Please bring the balance of {amount} in cash (euros or dirhams).
 Please check your details
+Please check your email address.
 Please put the reference {ref} on the transfer and pay within {days} days. Then reply to this email with your transfer receipt.
+Please send me the free guide.
 Please use the link from the latest email, or contact us.
 Poor sleep at the refuge
 Power bank – the camp has limited charging
@@ -746,11 +810,13 @@ Questions? Message us on WhatsApp
 Quick answer
 Quiet:
 Quieter routes away from the crowds
+Ramadan:
 Ras Ouanoukrim
 Read before you go
 Read more →
 Read our detailed comparison:
 Read our full packing guide
+Read the guide
 Ready for a snowy summit?
 Ready for the dunes?
 Ready?
@@ -760,6 +826,7 @@ Refuge Les Mouflons
 Refuge bed + half board
 Refuge du Toubkal (CAF)
 Refuge → Summit ({0} m)
+Refuge, {0} m
 Reminder: your deposit for {tour} ({ref})
 Remote Aït Bouguemez "Happy Valley"
 Remote:
@@ -798,6 +865,7 @@ Said
 Said, Trekking guide
 Sand is soft and hot.
 Sandals
+Sandals or light trainers
 Sandboarding at the camp
 Save
 Scrambling on Ras & Timzguida
@@ -806,6 +874,7 @@ Search
 Search articles
 Search: Toubkal winter, packing list, Merzouga…
 Season
+Seasons, difficulty, the best itinerary, altitude, packing list and practical tips, from the Amazigh guides of Imlil.
 Security in the mountains
 See all
 See all Toubkal treks
@@ -819,13 +888,17 @@ See where we walk
 See you soon! Your {tour} starts on {date}
 Seen by travellers
 Send
+Send me the free guide
 Send message
 Send us a message
 September
+September to November:
 September – October
 Sep–Nov
 Severe headache not relieved by painkillers
 Shared grand taxi to
+Shared or private tour?
+Shared tours are cheaper but often use big buses with fixed stops. A private tour lets you stop where you want, travel at your own pace and choose your camp. All our desert tours are private, with a local driver-guide.
 Shared vs private tours
 Sheshonq I
 Shoes
@@ -838,10 +911,14 @@ Sidi Chamharouch → Refuge ({0} m)
 Silver jewellery
 Since
 Since {0} a
+Since {0} every climber must be accompanied by a licensed mountain guide. Your passport is checked at the national park entrance, so keep it in your daypack.
 Sitemap
 Skills you need
 Skip to content
+Sleep well the night before; avoid alcohol before and during the trek.
+Sleeping bag (comfort {0} °C in summer, −{1} °C in winter)
 Sleeping in a
+Small first-aid kit and blister plasters
 Small groups (max {0}) for safety
 Small, low dunes
 Smart if you're continuing north
@@ -878,6 +955,7 @@ Sunglasses, sunscreen and lip balm
 Sunrise
 Sunrise summit push above the clouds
 Sunrise – Merzouga – Marrakech
+Sunscreen, lip balm and moisturiser
 TL-{0}D{1}
 TREKS · SAHARA · AMAZIGH HOSPITALITY
 Tabant – Tarkeddit plateau ({0} m)
@@ -902,8 +980,10 @@ Tarkeddit – Aït Bouguemez – Marrakech
 Tashelhit
 Technical gear included
 Tell Amnay, our AI travel guide, what you dream of. It knows every trail, season and price — and a real guide checks every plan.
+Tell us your dates and group: we answer within a few hours with the best itinerary and the exact price. No payment online; a {0}% deposit confirms your trip.
 Temperatures
 Terrain
+Thank you
 Thank you for booking with us. Your place is {b1}reserved{b0} and will be {b1}confirmed as soon as we receive your deposit{b0}.
 Thank you for chatting with us yesterday. If you are still planning your trip, here are journeys that could suit you – and we are happy to adapt any of them.
 Thank you for travelling with us on {tour}. We hope the mountains, the desert and our tea stay with you for a long time.
@@ -912,16 +992,24 @@ Thank you for writing to us. A member of our team will answer within {0} hours, 
 Thanks for your message! Our team has been notified and will reply here shortly. You can also reach us on WhatsApp.
 The
 The Amazigh calendar is an
+The Dades and Todra gorges
 The High Atlas
 The High Atlas through creators' eyes
 The M'Goun gorges
 The Sahara
+The Sahara Desert Guide
+The Sahara Desert Guide | Toubkal Leaders
 The Sahara through creators' eyes
+The Tizi n'Tichka pass ({0} m) over the High Atlas
+The Toubkal Climbing Guide
+The Toubkal Climbing Guide | Toubkal Leaders
 The Toubkal Leaders Journal
 The Yaz symbol represents the "free man". For us it means freedom with responsibility — to the mountain, to our community and to you.
 The balance is paid in cash (euros or dirhams) when you arrive.
 The benefits beyond the rule
+The best months
 The best of Morocco in one journey: the summit of Toubkal and the golden dunes of the Sahara.
+The best time to climb
 The classic route
 The desert camp
 The desert of silence is waiting.
@@ -930,7 +1018,9 @@ The journal
 The letter
 The main destinations
 The night
+The night in the desert camp
 The non-technical season runs from
+The palm groves of the Draa and Ziz valleys
 The perfect
 The refuges
 The short answer
@@ -938,6 +1028,7 @@ The smartest way to see
 The standard route, step by step
 The symbol ⵣ (Yaz)
 The third option: Erg Chigaga
+There is generally no snow from late May to October. Even in summer the summit is between {0} and {1} °C at sunrise with strong wind: always bring gloves and a warm layer.
 Thermal base layers
 Things to do in Imlil
 Think
@@ -945,6 +1036,8 @@ This answer was written by Amnay, our AI assistant, from the information on our 
 This is Morocco's
 This link is not valid
 This trail doesn't exist. Let us guide you back.
+Three deserts to choose from
+Three words of Tamazight
 Tifinagh
 Tifinagh Alphabet Explained – Amazigh Script
 Tifinagh descends from the
@@ -962,6 +1055,7 @@ Tizi n'Tichka
 Tizi n'Tichka pass ({0} m)
 To book, fill in the short form on the tour page: no payment online. You then receive our bank details to pay a {pct}% deposit, and the rest is paid on arrival.
 Todra Gorge
+Toiletries and a quick-dry towel
 Toiletries, quick-dry towel
 Total
 Total price
@@ -979,6 +1073,7 @@ Toubkal Leaders journal
 Toubkal Leaders – Mount Toubkal Treks & Sahara Desert Tours
 Toubkal National Park
 Toubkal and the Sahara
+Toubkal at a glance
 Toubkal circuit
 Toubkal cost breakdown
 Toubkal in winter
@@ -1013,6 +1108,7 @@ Trekking guide
 Treks
 Treks & tours our guests rave about
 Treks ▾
+Trips that go with it
 Tuareg
 Two {0} m summits
 Types of camps
@@ -1036,6 +1132,7 @@ Village gîte + meals
 Visit the Tuesday souk in Asni
 Visit us
 Walk slowly
+Walk slowly from the start: your guide sets the pace on purpose.
 Walk to Aroumd
 Walk with the people
 Walking on day {0}
@@ -1072,6 +1169,7 @@ We will answer within {0} hours.
 Weather
 Weather overview
 Weeks {0}–{1}:
+Wet wipes and a headtorch
 What a licensed guide means
 What about Ramadan?
 What about summit success?
@@ -1085,7 +1183,9 @@ What the ⵣ means to us
 What to bring
 What to pack
 What to wear
+What to wear and pack
 What you can rent in Imlil
+What you see on the way
 What you'll see on the way
 What's included
 WhatsApp
@@ -1117,14 +1217,17 @@ Winter Toubkal ascent
 Winter adventure:
 Winter ascent with gear
 Winter extras
+Winter extras:
 Winter guide
 Winter in the Sahara
 Winter in the mountains
+With a week you can climb Toubkal and sleep in the Sahara dunes: our {0}-day trip combines both, with transfers and all the logistics taken care of.
 Words to try
 Write your name
 Yassine
 Yassine, Mountain bike guide
 Yaz
+Yaz, the symbol of the free Amazigh people
 Years guiding
 Yennayer
 Yennayer celebrations in January (
@@ -1132,13 +1235,16 @@ Yes:
 You are unsubscribed
 You hike regularly in the mountains.
 You may also love
+You ride a camel to the camp in about one to one and a half hours, usually at sunset. You can also walk or take a {0}x{1}. Camps range from simple Berber tents to comfortable tents with private bathrooms. Expect dinner, drums around the fire and a sky full of stars, then sunrise from the top of a dune.
 You will not receive review requests or follow-up emails from us any more. Emails about a trip you book are still sent.
 YouTube
 Your adventure is getting close! Here is everything you need to prepare.
 Your booking
 Your contacts for the day of departure.
 Your dates
+Your email
 Your email so we can reply
+Your free guide: {0}
 Your guides
 Your message to {0}
 Your next adventure
@@ -1157,8 +1263,12 @@ Zagora Desert Tour
 Zagora Desert Tour – {0} Days
 Zagora desert tour
 Zagora – Marrakech
+Zagora:
 Ziz
 Ziz valley canyon & oasis
+a good taste of the desert, with a lot of driving.
+a real winter climb. Snow from about {0} m and −{1} to −{2} °C on the summit; crampons, an ice axe and a winter guide are required.
+add Ouanoukrim ({0} m), the second highest summit, and enjoy quieter trails.
 after heavy snowfall or warm spells.
 agricultural calendar
 altitude sickness
@@ -1212,12 +1322,16 @@ by footslogger ·
 by {0}
 by {name}
 choose three days
+choose travel insurance that covers trekking up to {0} m.
 chèche
+closer (about {0} km) with small, low dunes. The right choice if you only have {1} days.
+crampons, ice axe, helmet, gaiters, goggles and insulated gloves. They are included or can be rented in Imlil: tell us your sizes and we reserve good gear for you.
 demanding hike, not a technical climb
 deposit by bank transfer
 exceptional stargazing.
 first aid and altitude illness
 fit hikers short on time
+for fit hikers short on time. Long days and little time to acclimatise.
 for more comparisons.
 for most hikers is
 for {n} travellers
@@ -1227,7 +1341,9 @@ from {0}
 from €{0}
 gh
 guides de montagne
+hot in Marrakech ({0} °C and more) but pleasant at altitude. The busiest time on the mountain; start early because of afternoon storms.
 igoudar
+in summer: a long, steep hike
 include private transfers.
 includes crampons, ice axe and gaiters.
 is the wild one. The
@@ -1250,6 +1366,8 @@ on Moroccan street signs, you've met
 on one trip.
 or
 or a
+our favourite months. Stable weather, little or no snow and comfortable temperatures.
+our recommendation. A first night in a village helps your body adapt to the altitude, and the summit day is more enjoyable.
 our treks
 patterns for celebrations.
 people and place
@@ -1263,14 +1381,17 @@ per person, private {0}x{1} for {2}.
 read more
 really know the High Atlas
 regional history, flora and culture
+remote and wild, reached only by {0}x{1} from M'Hamid. Perfect if you want silence and no crowds.
 riverside restaurants, cascades
 roasted almonds, argan oil and honey
 see the winter ascent
 shared
 shared with neighbours.
+shoulder seasons. Blossom or the first snow, with variable conditions.
 shwiya shwiya
 shwiya sukkar
 small groups
+smart if you continue north after the desert.
 solo female travel in Morocco
 solo female trekking in Morocco
 south cirque
@@ -1278,17 +1399,26 @@ standardised a modern version, often called
 tanourt
 the Atlas
 the Sahara
+the best balance, with time to enjoy the gorges and the dunes.
 the best time to climb Toubkal
+the classic Sahara of giant golden dunes, up to about {0} m high. About {1} km from Marrakech, so plan at least {2} days.
+the classic trip, with long driving days.
 the dunes
+the highest summit in North Africa
+the trailhead, {0}h{1} from Marrakech
+there is no ATM in Imlil. Bring cash in dirhams for drinks, tips and souvenirs.
 to choose.
 to keep our impact low and make sure every journey benefits the guides, muleteers, cooks and families who make it possible.
 to the
 travel insurance
 treks
+treks continue as normal and your meals are served as usual.
 typically {0}–{1} per vehicle
 valleys
 very busy on weekends; more touristic
 via Lac d'Ifni.
+we store the luggage you don't need for free in Imlil.
+where you sleep before the summit
 wilder and far quieter than Toubkal
 winter ascent
 winter mountain
@@ -1310,16 +1440,23 @@ yes
 {0} days · Easy – Moderate
 {0} days · Moderate
 {0} days · Moderate – Challenging
+{0} days, Marrakech to Fes:
+{0} days, Merzouga:
+{0} days, Zagora:
+{0} days:
 {0} different treks
 {0} hour
 {0} journeys
 {0} km ({1}h{2})
+{0} litres of water
 {0} m (Tizi n'Tichka)
 {0} m down
 {0} metres
 {0} people
 {0} times
+{0} °C and more during the day, about {1} °C at night.
 {0}+ years on the trails of the High Atlas
+{0}, {1} or {2} days?
 {0}-day Merzouga
 {0}-day Merzouga tour
 {0}-day Toubkal climb
@@ -1347,6 +1484,7 @@ yes
 {0}–{1} per person per day
 {0}–{1} per person per day, total
 {0}–{1} per person per night
+{0}–{1} °C during the day, {2}–{3} °C at night.
 {days} days before departure we send you your pre-departure guide: packing list, meeting point and your guide’s contact.
 {n} days
 {n} days to go: your pre-departure guide for {tour}
@@ -1355,6 +1493,7 @@ yes
 ~{0} km
 ~{0}h{1} door to door
 © {0} Toubkal Leaders · Licensed mountain guides · Imlil, Morocco
+· from {0}
 — a real rural market.
 — doors open.
 — free person
@@ -1377,9 +1516,11 @@ yes
 ⛰ Mountains
 ⛰ Treks
 ⛰+☀ Combined
+✅ It's on its way! Check your inbox (and your spam folder).
 ✍️ Toubkal Leaders guides
 ✦ AI trip planner
 ✦ Plan my trip
+⬇ Download the PDF
 ⴰⴷⵔⴰⵔ
 ⴰⵎⴰⵣⵉⵖ
 ⴰⵎⴰⵣⵉⵖ · free people

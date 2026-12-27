@@ -1,7 +1,7 @@
 {
   "name": "toubkal-leaders",
   "version": "1.0.0",
-  "description": "Toubkal Leaders – AI-powered trekking & Sahara tour website with admin panel",
+  "description": "Toubkal Leaders \u2013 AI-powered trekking & Sahara tour website with admin panel",
   "main": "server.js",
   "directories": {
     "doc": "docs"
@@ -12,7 +12,8 @@
     "art": "node scripts/make-art.js",
     "photos": "node scripts/apply-photos.js",
     "import-old-site": "node scripts/import-old-site.js",
-    "i18n": "node scripts/i18n.js"
+    "i18n": "node scripts/i18n.js",
+    "guides": "node scripts/make-guides.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -427,11 +427,12 @@ router.post('/settings', (req, res) => {
     'account_holder', 'bank_name', 'iban', 'swift', 'deposit_percent', 'deposit_deadline_days', 'currency', 'cancellation_policy', 'payment_instructions_extra',
     'smtp_host', 'smtp_port', 'smtp_user', 'smtp_secure', 'deepseek_model', 'deepseek_base_url', 'ai_provider', 'gemini_model', 'ai_persona', 'ai_sales_goals', 'ai_knowledge', 'google_site_verification', 'bing_site_verification', 'email_language',
     'instagram', 'facebook', 'tripadvisor', 'youtube', 'tiktok', 'google_analytics_id', 'base_url', 'years_experience', 'toubkal_summits', 'winter_months',
-    'autoreply_chat', 'autoreply_chat_wait', 'autoreply_contact', 'autoreply_email', 'imap_host', 'imap_port', 'imap_user'];
+    'welcome_delay', 'autoreply_chat', 'autoreply_chat_wait', 'autoreply_contact', 'autoreply_email', 'imap_host', 'imap_port', 'imap_user'];
   for (const k of allowed) if (k in req.body) setSetting(k, String(req.body[k]).trim());
   if (req.body.iban) { const chk = ibanCheck(req.body.iban); if (chk.ok) setSetting('iban', formatIban(chk.iban)); }
   setSetting('ai_enabled', req.body.ai_enabled ? '1' : '0');
   setSetting('ai_fallback', req.body.ai_fallback ? '1' : '0');
+  setSetting('welcome_enabled', req.body.welcome_enabled ? '1' : '0');
   for (const k of SECRET_KEYS) if (req.body[k]) setSetting(k, ['smtp_pass', 'imap_pass'].includes(k) ? String(req.body[k]).trim() : String(req.body[k]).replace(/^[\s"'`]+|[\s"'`]+$/g, '').replace(/\s+/g, ''));
   if (req.body.clear_deepseek) setSetting('deepseek_api_key', '');
   if (req.body.clear_gemini) setSetting('gemini_api_key', '');

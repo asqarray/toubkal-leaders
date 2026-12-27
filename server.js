@@ -44,6 +44,8 @@ app.use((req, res, next) => {
   res.locals.s = s;
   res.locals.baseUrl = (s.base_url || process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
   res.locals.reqPath = req.path;
+  // Welcome message with the free guide that fits the page (Settings → Automatic replies).
+  res.locals.welcomeGuide = s.welcome_enabled !== '0' && !/^\/(booking|contact|guides|admin|email)/.test(req.path) ? require('./src/guides').guideFor(req.path) : null;
   res.locals.pricing = pricing;
   res.locals.seasons = pricing.seasonLabels(s);  // month names are translated with the rest of the page text
   res.locals.page = {};

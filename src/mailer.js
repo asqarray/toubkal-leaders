@@ -20,7 +20,7 @@ function transport(s) {
   });
 }
 
-async function send({ to, subject, html, text, replyTo, inReplyTo, references, headers }) {
+async function send({ to, subject, html, text, replyTo, inReplyTo, references, headers, attachments }) {
   const s = getSettings();
   const from = s.mail_from || `"${s.site_name || 'Toubkal Leaders'}" <${s.email || 'no-reply@toubkalleader.com'}>`;
   const t = transport(s);
@@ -28,10 +28,10 @@ async function send({ to, subject, html, text, replyTo, inReplyTo, references, h
     const dir = path.join(DATA_DIR, 'outbox');
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, `${Date.now()}-${String(to).replace(/[^a-z0-9@.]/gi, '_')}.html`);
-    fs.writeFileSync(file, `<!-- To: ${esc(to)} | Subject: ${esc(subject)} -->\n${html}`);
+    fs.writeFileSync(file, `<!-- To: ${esc(to)} | Subject: ${esc(subject)}${attachments && attachments.length ? ` | Attachments: ${esc(attachments.map(a => a.filename).join(', '))}` : ''} -->\n${html}`);
     return { saved: file, simulated: true };
   }
-  return t.sendMail({ from, to, subject, html, text, replyTo: replyTo || s.email, inReplyTo, references, headers });
+  return t.sendMail({ from, to, subject, html, text, replyTo: replyTo || s.email, inReplyTo, references, headers, attachments });
 }
 
 // Translate a sentence for the guest's language: "{name}" placeholders are filled after translation

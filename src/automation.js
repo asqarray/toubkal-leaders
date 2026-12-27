@@ -42,6 +42,7 @@ const AUTOMATIONS = {
   review_request: { label: 'Thank you + review request', who: 'guest', delay: 2, unit: 'days after the trip', marketing: true, desc: 'Thanks the guest, asks for a Google or TripAdvisor review and suggests their next trip (Sahara after a trek, Toubkal after the desert).' },
   chat_followup: { label: 'Chat follow-up', who: 'guest', delay: 24, unit: 'hours after the last chat message', marketing: true, desc: 'If a visitor left their email in the chat but did not book, the AI writes a short personal follow-up with the tours that fit. Skipped if they booked or you already replied.' },
   chat_details: { label: 'Trip details from the chat', who: 'guest', delay: 0, unit: 'sent at once', fixed: true, desc: 'When a guest gives their email in the chat, Amnay emails them at once the tour they are interested in: itinerary, what is included, the price for their group and dates, and a booking button.' },
+  guide: { label: 'Free guide (lead magnet)', who: 'guest', delay: 0, unit: 'sent at once', fixed: true, desc: 'When a visitor asks for the free Toubkal or Sahara guide (welcome message or chat), it is emailed at once as a PDF with a link to the web version and the matching trips. The chat follow-up comes the next day.' },
   contact_autoreply: { label: 'Contact form auto-reply', who: 'guest', delay: 0, unit: 'sent at once', fixed: true, desc: 'Confirms the message arrived, says when you will answer, and links to WhatsApp, the tours and the travel guides.' },
 };
 const enabled = (s, kind) => s['auto_' + kind] !== '0';
@@ -140,11 +141,27 @@ function syncConversation(convId) {
     db.prepare("INSERT INTO email_jobs(kind, conversation_id, to_email, lang, send_at) VALUES('chat_details',?,?,?,?)").run(c.id, c.email, c.lang || 'en', sql(now()));
     runDue().catch(e => console.error('automation', e));
   }
+  // Email given in the chat but no particular trip yet: send the free guide that fits the conversation.
+  if (!(lead.tours || []).length && !db.prepare("SELECT 1 FROM email_jobs WHERE conversation_id = ? AND kind IN ('guide','chat_details')").get(c.id)) {
+    const text = db.prepare("SELECT group_concat(content, ' ') t FROM messages WHERE conversation_id = ?").get(c.id).t || '';
+    if (!lead.guide) { lead.guide = /sahara|desert|désert|wüste|woestijn|desierto|merzouga|zagora|chigaga|dune|camel|chameau|kamel|kameel|camello/i.test(text) ? 'sahara' : 'toubkal'; db.prepare('UPDATE conversations SET lead = ? WHERE id = ?').run(JSON.stringify(lead), c.id); }
+    sendGuide(c.id);
+  }
   if (!enabled(s, 'chat_followup')) return;
   const at = sql(new Date(now().getTime() + delayOf(s, 'chat_followup') * 3600e3));
   const j = db.prepare("SELECT * FROM email_jobs WHERE conversation_id = ? AND kind = 'chat_followup'").get(c.id);
   if (!j) db.prepare("INSERT INTO email_jobs(kind, conversation_id, to_email, lang, send_at) VALUES('chat_followup',?,?,?,?)").run(c.id, c.email, c.lang || 'en', at);
   else if (j.status === 'scheduled') db.prepare('UPDATE email_jobs SET send_at = ?, to_email = ? WHERE id = ?').run(at, c.email, j.id);
+}
+
+/** A visitor asked for a free guide: send it now (once a day per guide and address). */
+function sendGuide(convId) {
+  const c = db.prepare('SELECT * FROM conversations WHERE id = ?').get(convId);
+  if (!c || !c.email || !enabled(getSettings(), 'guide')) return false;
+  if (db.prepare("SELECT 1 FROM email_jobs WHERE kind = 'guide' AND lower(to_email) = lower(?) AND conversation_id = ? AND created_at > datetime('now', '-1 day')").get(c.email, c.id)) return false;
+  db.prepare("INSERT INTO email_jobs(kind, conversation_id, to_email, lang, send_at) VALUES('guide',?,?,?,?)").run(c.id, c.email, c.lang || 'en', sql(now()));
+  runDue().catch(e => console.error('automation', e));
+  return true;
 }
 
 /** Contact form sent: auto-reply now. */
@@ -372,6 +389,24 @@ async function build(job) {
           (c.wa ? p(`<a href="https://wa.me/${c.wa}">${esc(T('Questions? Message us on WhatsApp'))}</a>`) : '') + signoff(c, s),
       };
     }
+    if (kind === 'guide') {
+      const { GUIDES } = require('./guides');
+      let lead = {}; try { lead = JSON.parse(conv.lead || '{}') || {}; } catch {}
+      const g = GUIDES[lead.guide] || GUIDES.toubkal;
+      const pdf = path.join(__dirname, '..', 'public', 'guides', `${g.pdf}-${c.lang}.pdf`);
+      const tours = g.tours.map(sl => db.prepare('SELECT * FROM tours WHERE slug = ? AND published = 1').get(sl)).filter(Boolean).map(parseTour).map(t => translate.localize('tour', t, c.lang)).slice(0, 3);
+      return {
+        to: conv.email, subject: T('Your free guide: {0}', { 0: T(g.title) }), marketing: true,
+        preheader: T(g.subtitle),
+        attachments: fs.existsSync(pdf) ? [{ filename: `${T(g.title)}.pdf`.replace(/[\\/:*?"<>|]/g, ''), path: pdf }] : undefined,
+        body: hello + p(esc(T('Here is your free guide, as promised. You will find the PDF attached to this email, and you can also read it online:'))) +
+          E.button(T('Read the guide'), c.url('/guides/' + g.slug)) +
+          E.heading(T('Trips that go with it')) +
+          tours.map(t => E.text(`<a href="${c.url('/tours/' + t.slug)}"><b>${esc(t.title)}</b></a><br><span class="muted">${esc(T('From {0} pp.').replace('{0}', c.money(t.price_eur)))}</span>`)).join('') +
+          p(esc(T('Any question about your trip? Simply reply to this email: our guides and Amnay, our AI assistant, answer you.'))) +
+          (c.wa ? E.button(T('Message us on WhatsApp'), `https://wa.me/${c.wa}`) : '') + signoff(c, s),
+      };
+    }
     if (kind === 'contact_autoreply') {
       return {
         to: conv.email, subject: T('We have received your message'),
@@ -438,7 +473,7 @@ async function runDue({ limit = 20 } = {}) {
       try {
         const out = await render(job);
         if (out.skip) { db.prepare("UPDATE email_jobs SET status = 'skipped', error = ? WHERE id = ?").run(out.skip, job.id); done.skipped++; continue; }
-        await mailer.send({ to: out.to, subject: out.subject, html: out.html });
+        await mailer.send({ to: out.to, subject: out.subject, html: out.html, attachments: out.attachments });
         db.prepare("UPDATE email_jobs SET status = 'sent', sent_at = datetime('now'), subject = ?, to_email = ?, error = NULL WHERE id = ?").run(out.subject, out.to, job.id);
         if (job.booking_id) { const b = db.prepare('SELECT conversation_id FROM bookings WHERE id = ?').get(job.booking_id); if (b && b.conversation_id) require('./chat').addMessage(b.conversation_id, 'system', `Automatic email sent: ${AUTOMATIONS[job.kind].label} (“${out.subject}”).`); }
         done.sent++;
@@ -456,7 +491,7 @@ async function runDue({ limit = 20 } = {}) {
 /** A sample email for the admin preview: uses the latest real booking/conversation when there is one. */
 async function preview(kind, lang) {
   const job = { id: 0, kind, lang, attempts: 0 };
-  if (['contact_autoreply', 'chat_followup', 'chat_details'].includes(kind)) {
+  if (['contact_autoreply', 'chat_followup', 'chat_details', 'guide'].includes(kind)) {
     const conv = db.prepare(`SELECT id FROM conversations WHERE email IS NOT NULL ${kind === 'chat_details' ? "AND lead LIKE '%\"tours\":[\"%'" : ''} ORDER BY id DESC LIMIT 1`).get();
     if (!conv) return { skip: 'No conversation with an email yet – the preview appears after the first chat or contact message.' };
     job.conversation_id = conv.id;
@@ -484,4 +519,4 @@ function start() {
   setInterval(tick, 60e3).unref();
 }
 
-module.exports = { PACK, AUTOMATIONS, syncBooking, syncAll, onStatusChange, syncConversation, contactReceived, runDue, preview, start, optOut, unsubToken, cronKey, enabled, delayOf };
+module.exports = { sendGuide, PACK, AUTOMATIONS, syncBooking, syncAll, onStatusChange, syncConversation, contactReceived, runDue, preview, start, optOut, unsubToken, cronKey, enabled, delayOf };
