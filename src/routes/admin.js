@@ -271,8 +271,9 @@ router.post('/bookings/:id/delete', (req, res) => { db.prepare('DELETE FROM book
 router.get('/inbox', (req, res) => {
   const filter = req.query.f || 'open';
   const convs = db.prepare(`SELECT c.*, (SELECT content FROM messages m WHERE m.conversation_id = c.id AND m.role != 'system' ORDER BY id DESC LIMIT 1) last,
-    (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) n FROM conversations c WHERE status = ? ORDER BY unread > 0 DESC, updated_at DESC LIMIT 200`)
-    .all(filter === 'closed' ? 'closed' : 'open').filter(c => c.n > 1 || c.channel !== 'chat');
+    (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) n FROM conversations c WHERE status = ?
+    ORDER BY ${filter === 'leads' ? 'COALESCE(lead_score, -1) DESC,' : 'unread > 0 DESC,'} updated_at DESC LIMIT 200`)
+    .all(filter === 'closed' ? 'closed' : 'open').filter(c => (c.n > 1 || c.channel !== 'chat') && (filter !== 'leads' || c.lead_score != null));
   res.render('admin/inbox', { convs, filter });
 });
 router.get('/inbox/:id', (req, res, next) => {
@@ -415,7 +416,7 @@ router.post('/testimonials', (req, res) => {
 });
 
 // ---------------------------------------------------------------- settings
-const SECRET_KEYS = ['smtp_pass', 'deepseek_api_key'];
+const SECRET_KEYS = ['smtp_pass', 'deepseek_api_key', 'gemini_api_key'];
 router.get('/settings', (req, res) => {
   const s = getSettings();
   for (const k of SECRET_KEYS) if (s[k]) s[k + '_set'] = true;
@@ -424,15 +425,58 @@ router.get('/settings', (req, res) => {
 router.post('/settings', (req, res) => {
   const allowed = ['site_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'admin_notify_email', 'mail_from', 'signature_name',
     'account_holder', 'bank_name', 'iban', 'swift', 'deposit_percent', 'deposit_deadline_days', 'currency', 'cancellation_policy', 'payment_instructions_extra',
-    'smtp_host', 'smtp_port', 'smtp_user', 'smtp_secure', 'deepseek_model', 'deepseek_base_url', 'ai_persona', 'ai_knowledge', 'google_site_verification', 'bing_site_verification', 'email_language',
+    'smtp_host', 'smtp_port', 'smtp_user', 'smtp_secure', 'deepseek_model', 'deepseek_base_url', 'ai_provider', 'gemini_model', 'ai_persona', 'ai_sales_goals', 'ai_knowledge', 'google_site_verification', 'bing_site_verification', 'email_language',
     'instagram', 'facebook', 'tripadvisor', 'youtube', 'tiktok', 'google_analytics_id', 'base_url', 'years_experience', 'toubkal_summits', 'winter_months'];
   for (const k of allowed) if (k in req.body) setSetting(k, String(req.body[k]).trim());
   if (req.body.iban) { const chk = ibanCheck(req.body.iban); if (chk.ok) setSetting('iban', formatIban(chk.iban)); }
   setSetting('ai_enabled', req.body.ai_enabled ? '1' : '0');
+  setSetting('ai_fallback', req.body.ai_fallback ? '1' : '0');
   for (const k of SECRET_KEYS) if (req.body[k]) setSetting(k, String(req.body[k]).trim());
   if (req.body.clear_deepseek) setSetting('deepseek_api_key', '');
+  if (req.body.clear_gemini) setSetting('gemini_api_key', '');
+  if (req.body.gemini_api_key || req.body.clear_gemini || 'gemini_model' in req.body) { setSetting('gemini_model_auto', ''); setSetting('gemini_models_auto', ''); }
   res.redirect('/admin/settings?msg=saved');
 });
+// ---------------------------------------------------------------- content studio
+router.get('/content', (req, res) => {
+  const items = db.prepare("SELECT * FROM content_items ORDER BY CASE status WHEN 'draft' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, CASE WHEN status = 'posted' THEN 0 ELSE 1 END, COALESCE(scheduled_for, '9999') ASC, id DESC LIMIT 120").all();
+  const drafts = db.prepare('SELECT id, title, slug, keyword FROM posts WHERE published = 0 ORDER BY id DESC').all();
+  const tours = db.prepare('SELECT slug, title FROM tours WHERE published = 1 ORDER BY sort, id').all();
+  const posts = db.prepare('SELECT slug, title FROM posts WHERE published = 1 ORDER BY title').all();
+  res.render('admin/content', { items, drafts, tours, posts, CULTURE: require('../content').CULTURE, weekDates: require('../content').nextWeekDates(), s: getSettings(), aiOn: ai.aiAvailable(), msg: req.query.msg });
+});
+const contentAction = fn => async (req, res) => {
+  if (!ai.aiAvailable()) return res.redirect('/admin/content?msg=' + encodeURIComponent('Add a DeepSeek or Gemini key in Settings → AI first.'));
+  try { const m = await fn(req); res.redirect('/admin/content?msg=' + encodeURIComponent(m)); }
+  catch (e) { res.redirect('/admin/content?msg=' + encodeURIComponent('AI error: ' + e.message)); }
+};
+router.post('/content/plan', contentAction(async () => { const m = await require('../content').planWeek(); return `${m.length} posts planned for next week. Review them below.`; }));
+router.post('/content/social', contentAction(async req => {
+  const topic = ['tour', 'post', 'culture'].includes(req.body.topic) ? req.body.topic : 'tour';
+  await require('../content').socialPost({ topic, ref: req.body.ref || null, date: req.body.date || null });
+  return 'Post created. Review it below.';
+}));
+router.post('/content/blog', contentAction(async req => {
+  const d = await require('../content').blogDraft(String(req.body.keyword || '').trim() || null);
+  return `Blog draft written for “${d.keyword}”: “${d.title}”. Open it in Blog to check, add your experience and publish.`;
+}));
+router.post('/content/settings', (req, res) => {
+  setSetting('content_autopilot', req.body.content_autopilot ? '1' : '0');
+  setSetting('content_autoblog', req.body.content_autoblog ? '1' : '0');
+  setSetting('content_autopilot_day', String(Math.min(6, Math.max(0, parseInt(req.body.content_autopilot_day, 10) || 1))));
+  res.redirect('/admin/content?msg=saved');
+});
+router.post('/content/:id', (req, res) => {
+  const b = req.body;
+  if (b.action === 'delete') db.prepare('DELETE FROM content_items WHERE id = ?').run(req.params.id);
+  else {
+    const status = ['draft', 'approved', 'posted'].includes(b.status) ? b.status : 'draft';
+    db.prepare("UPDATE content_items SET caption_en = ?, caption_fr = ?, hashtags = ?, scheduled_for = ?, status = ?, updated_at = datetime('now') WHERE id = ?")
+      .run(b.caption_en || '', b.caption_fr || '', b.hashtags || '', b.scheduled_for || null, status, req.params.id);
+  }
+  res.redirect('/admin/content#c' + req.params.id);
+});
+
 // ---------------------------------------------------------------- email automations
 router.get('/automations', (req, res) => {
   const automation = require('../automation');
@@ -509,13 +553,25 @@ router.post('/settings/test-email', async (req, res) => {
   } catch (e) { res.redirect('/admin/settings?msg=' + encodeURIComponent('Email error: ' + e.message)); }
 });
 router.post('/settings/test-ai', async (req, res) => {
-  try { const t = await ai.complete([{ role: 'user', content: 'Reply with: Azul! AI connected.' }], { max_tokens: 20 }); res.json({ ok: true, text: t }); }
-  catch (e) { res.json({ ok: false, error: e.message }); }
+  const which = ['deepseek', 'gemini'].includes(req.body.provider) ? req.body.provider : null;
+  try {
+    if (which) { const r = await ai.testProvider(which); return res.json({ ok: true, text: `${r.provider} (${r.model}) answered in ${(r.ms / 1000).toFixed(1)} s: “${r.reply}”` }); }
+    const t = await ai.complete([{ role: 'user', content: 'Reply with: Azul! AI connected.' }], { max_tokens: 20 });
+    res.json({ ok: true, text: `${ai.lastProviderUsed()}: ${t}` });
+  } catch (e) { res.json({ ok: false, error: e.message }); }
+});
+router.post('/settings/ai-models', async (req, res) => {
+  try {
+    const name = req.body.provider === 'gemini' ? 'gemini' : 'deepseek';
+    const ids = await ai.listModels(name);
+    const models = name === 'gemini' ? ids.filter(id => /^gemini-/.test(id) && !/(image|tts|audio|live|embedding|veo|imagen|aqa)/.test(id)) : ids;
+    res.json({ ok: true, models, suggested: name === 'gemini' ? ai.pickGeminiModel(ids) : 'deepseek-chat' });
+  } catch (e) { res.json({ ok: false, error: e.message }); }
 });
 
 // ---------------------------------------------------------------- AI endpoints (JSON)
 function aiGuard(res) {
-  if (!ai.aiAvailable()) { res.status(400).json({ error: 'Add your DeepSeek API key in Admin → Settings first.' }); return false; }
+  if (!ai.aiAvailable()) { res.status(400).json({ error: 'Add a DeepSeek or Gemini API key in Admin → Settings → AI first.' }); return false; }
   return true;
 }
 router.post('/ai/rewrite', async (req, res) => {

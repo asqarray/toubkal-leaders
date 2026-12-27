@@ -94,9 +94,29 @@ docs/keyword-analysis.md
 - **YouTube videos:** each tour has a list of creator videos (Admin → Tours → YouTube videos, one per line: `link | title | creator`). They appear on the tour page and the Treks/Sahara/Combined pages, and only load from YouTube when a visitor presses play. The starting list is in `seed/videos.js`.
 - `npm run import-old-site` brings an existing database up to date with all of the above (add `-- --force` to overwrite prices, photos and videos).
 
-## The chat assistant
+## AI: DeepSeek or Google Gemini
 
-With a DeepSeek key (Admin → Settings → AI) the chat knows: every tour with its current summer, winter and group prices; the full itinerary and inclusions of the tour the guest is looking at; the team; booking, deposit and cancellation rules; today's season; the list of journal articles plus excerpts of the ones that match the question; and anything you write in **Company knowledge**. When it can't answer, or the guest asks for a person, it hands the chat to your Inbox and emails you.
+Add a DeepSeek key, a Gemini key, or both in **Admin → Settings → AI**. Choose the main one; with both, the other takes over automatically when the main one fails (no credit, overloaded, down). Each has a **Test** button. For Gemini, leave the model empty: the site picks the fastest current model your key can use (Flash-Lite) and tries the next one when a model is busy. **Load models** lists every model your key can use.
+
+## The chat assistant: travel advisor and sales agent
+
+Amnay answers travel questions from the site's own content (tours, prices, itineraries, journal articles, team, the "Company knowledge" box) and works like a good local travel agent:
+- asks one question at a time to learn dates, group size, fitness and interests;
+- recommends the 1–2 best tours with the **exact price for the group and season** (computed by the site, never by the AI);
+- offers to email the trip details and asks for the guest's email once;
+- never invents discounts or availability: only what you write in **Settings → AI → Sales goals**.
+
+After each message the AI keeps a **sales profile** of the conversation (dates, group, interests, doubts, score 0–100, stage, next step). It is shown in **Admin → Inbox** (filter "Best leads"). When a guest gives their email, the **trip details email** goes out at once (itinerary, what is included, their price, booking button), and the AI **follow-up** 24 hours later if they have not booked.
+
+## Content studio (content automation)
+
+**Admin → Content studio** prepares social media posts and blog drafts from the website's own content:
+- **Plan next week**: 3 Instagram/Facebook posts (a tour in season, tips from a journal article, an Amazigh culture story) with captions in English and French, hashtags, the photo to use and a tracked link.
+- **One post** about any tour, article or culture topic.
+- **Blog draft** for the most important keyword of the SEO plan that has no article yet (saved unpublished).
+- **Autopilot**: every week on the day you choose, it prepares next week's posts (and optionally a blog draft) and emails you to review.
+
+Nothing is posted automatically: approve, copy the caption, post it (or schedule it free in Meta Business Suite) and mark it as posted. Open-source schedulers that post for you (Postiz, Mixpost) need their own server with Docker, PostgreSQL and Redis, which web hosting plans don't offer; they can be added later on a VPS.
 
 ## Languages (English, French, Dutch, German, Spanish)
 

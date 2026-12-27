@@ -12,6 +12,7 @@
 //
 // Jobs live in the email_jobs table. A timer sends due jobs every minute; /api/cron?key=… does the same for an
 // external scheduler (Hostinger cron, Cloudflare cron) in case the app sleeps. Emails are built with MJML.
+const pricing = require('./pricing');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -36,10 +37,11 @@ const AUTOMATIONS = {
   deposit_reminder: { label: 'Deposit reminder', who: 'guest', delay: 3, unit: 'days after booking', desc: 'Friendly reminder with the bank details if the deposit has not arrived yet. Not sent if no IBAN is set.' },
   deposit_overdue: { label: 'Deposit overdue alert', who: 'you', delay: 6, unit: 'days after booking', desc: 'Tells you which bookings are still waiting for their deposit, so you can call or cancel.' },
   deposit_received: { label: 'Trip confirmed', who: 'guest', delay: 0, unit: 'sent at once', fixed: true, desc: 'Sent when you change a booking to "deposit received" or "confirmed": thanks, summary, balance, what happens next.' },
-  pre_departure: { label: 'Pre-departure guide', who: 'guest', delay: 14, unit: 'days before the start', desc: 'Meeting point, what is included, a packing list for the trip and season, altitude tips and links to your guides. Includes a short AI tip for the season when DeepSeek is on.' },
+  pre_departure: { label: 'Pre-departure guide', who: 'guest', delay: 14, unit: 'days before the start', desc: 'Meeting point, what is included, a packing list for the trip and season, altitude tips and links to your guides. Includes a short AI tip for the season when the AI is on.' },
   final_reminder: { label: 'Final reminder', who: 'guest', delay: 2, unit: 'days before the start', desc: 'Start date, meeting point, your WhatsApp, and the balance to bring.' },
   review_request: { label: 'Thank you + review request', who: 'guest', delay: 2, unit: 'days after the trip', marketing: true, desc: 'Thanks the guest, asks for a Google or TripAdvisor review and suggests their next trip (Sahara after a trek, Toubkal after the desert).' },
   chat_followup: { label: 'Chat follow-up', who: 'guest', delay: 24, unit: 'hours after the last chat message', marketing: true, desc: 'If a visitor left their email in the chat but did not book, the AI writes a short personal follow-up with the tours that fit. Skipped if they booked or you already replied.' },
+  chat_details: { label: 'Trip details from the chat', who: 'guest', delay: 0, unit: 'sent at once', fixed: true, desc: 'When a guest gives their email in the chat, Amnay emails them at once the tour they are interested in: itinerary, what is included, the price for their group and dates, and a booking button.' },
   contact_autoreply: { label: 'Contact form auto-reply', who: 'guest', delay: 0, unit: 'sent at once', fixed: true, desc: 'Confirms the message arrived, says when you will answer, and links to WhatsApp, the tours and the travel guides.' },
 };
 const enabled = (s, kind) => s['auto_' + kind] !== '0';
@@ -131,7 +133,14 @@ function onStatusChange(booking, oldStatus, newStatus) {
 function syncConversation(convId) {
   const c = db.prepare('SELECT * FROM conversations WHERE id = ?').get(convId);
   const s = getSettings();
-  if (!c || !c.email || c.channel !== 'chat' || !enabled(s, 'chat_followup')) return;
+  if (!c || !c.email || c.channel !== 'chat') return;
+  // Guest gave their email and we know which trip interests them: send the details now (once).
+  let lead = {}; try { lead = JSON.parse(c.lead || '{}') || {}; } catch {}
+  if (enabled(s, 'chat_details') && (lead.tours || []).length && !db.prepare("SELECT 1 FROM email_jobs WHERE conversation_id = ? AND kind = 'chat_details'").get(c.id)) {
+    db.prepare("INSERT INTO email_jobs(kind, conversation_id, to_email, lang, send_at) VALUES('chat_details',?,?,?,?)").run(c.id, c.email, c.lang || 'en', sql(now()));
+    runDue().catch(e => console.error('automation', e));
+  }
+  if (!enabled(s, 'chat_followup')) return;
   const at = sql(new Date(now().getTime() + delayOf(s, 'chat_followup') * 3600e3));
   const j = db.prepare("SELECT * FROM email_jobs WHERE conversation_id = ? AND kind = 'chat_followup'").get(c.id);
   if (!j) db.prepare("INSERT INTO email_jobs(kind, conversation_id, to_email, lang, send_at) VALUES('chat_followup',?,?,?,?)").run(c.id, c.email, c.lang || 'en', at);
@@ -223,10 +232,20 @@ async function aiTip(b, tour, lang) {
 async function aiFollowup(conv, lang, tours) {
   const ai = require('./ai');
   if (!ai.aiAvailable()) return '';
+  const lead = ai.leadOf(conv);
   const msgs = db.prepare("SELECT role, content FROM messages WHERE conversation_id = ? AND role IN ('user','assistant') ORDER BY id DESC LIMIT 12").all(conv.id).reverse();
   const transcript = msgs.map(m => `${m.role === 'user' ? 'Guest' : 'Amnay'}: ${m.content.slice(0, 400)}`).join('\n');
-  const prompt = `You are Amnay, the assistant of Toubkal Leaders (Amazigh guides in Imlil, Morocco). A visitor chatted with you yesterday but has not booked. Write a warm, short follow-up email body in ${ai.LANG_NAMES[lang] || 'English'}: 3–4 sentences, plain text, no greeting and no sign-off, no pushy sales talk. Answer anything left open, and mention why ${tours.map(t => `"${t.title}"`).join(' or ')} could suit them. Do not invent prices or discounts.\n\nConversation:\n${transcript}`;
-  try { return cleanAi(await ai.complete([{ role: 'user', content: prompt + '\n\nOutput only the body text itself, with nothing before or after it.' }], { temperature: 0.6, max_tokens: 300, timeoutMs: 25000 })); } catch { return ''; }
+  const s = getSettings();
+  const people = parseInt(lead.people, 10);
+  const quotes = people > 0 ? tours.map(t => { const q = pricing.quote(t, people, /^\d{4}-\d{2}-\d{2}$/.test(lead.start_date || '') ? lead.start_date : new Date().toISOString().slice(0, 10), s); return `${t.title}: €${q.unit} per person, €${q.total} in total for ${people}`; }).join('; ') : '';
+  const prompt = `You are Amnay, the travel advisor of Toubkal Leaders (licensed Amazigh guides from Imlil, Morocco). A visitor chatted with you yesterday but has not booked yet. Write the body of a short, warm follow-up email in ${ai.LANG_NAMES[lang] || 'English'}: 3–5 sentences, plain text, no greeting line and no sign-off.
+Goal: help them decide and book, like a trusted local friend, not a pushy salesperson. Answer anything left open or any doubt they had, say in one line why ${tours.map(t => `"${t.title}"`).join(' or ')} suits them, and end with one easy next step (reply to this email, message us on WhatsApp, or book on the tour page; a ${s.deposit_percent || 30}% deposit secures the dates).
+${lead.summary ? `What we know: ${lead.summary}` : ''}${lead.objections && lead.objections.length ? ` Their doubts: ${lead.objections.join(', ')}.` : ''}${quotes ? `\nExact prices you may quote: ${quotes}.` : ''}
+Do not invent prices, discounts, availability or deadlines.${s.ai_sales_goals ? `\nTrue current offers you may mention if relevant: ${s.ai_sales_goals}` : ''}
+
+Conversation:
+${transcript}`;
+  try { return cleanAi(await ai.complete([{ role: 'user', content: prompt + '\n\nOutput only the body text itself, with nothing before or after it.' }], { temperature: 0.6, max_tokens: 380, timeoutMs: 30000 })); } catch { return ''; }
 }
 
 /** Returns { to, subject, html } or { skip: 'reason' }. */
@@ -328,6 +347,31 @@ async function build(job) {
     const conv = db.prepare('SELECT * FROM conversations WHERE id = ?').get(job.conversation_id);
     if (!conv) return { skip: 'conversation deleted' };
     const hello = p(`Azul${conv.name ? ' ' + esc(firstName(conv.name)) : ''}!`);
+    if (kind === 'chat_details') {
+      let lead = {}; try { lead = JSON.parse(conv.lead || '{}') || {}; } catch {}
+      const raw = db.prepare('SELECT * FROM tours WHERE published = 1 AND slug = ?').get((lead.tours || [])[0] || '');
+      if (!raw) return { skip: 'no tour chosen yet' };
+      const tour = translate.localize('tour', parseTour(raw), c.lang);
+      const people = parseInt(lead.people, 10);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(lead.start_date || '') ? lead.start_date : null;
+      const q = people > 0 ? pricing.quote(tour, people, date || sql(now()).slice(0, 10), s) : null;
+      const days = (Array.isArray(tour.itinerary) ? tour.itinerary : []).map((d, i) => `<b>${esc(T('Day {n}', { n: d.day || i + 1 }))}: ${esc(d.title || '')}</b>${d.text || d.description ? '<br>' + esc(d.text || d.description) : ''}`);
+      const img = tour.image ? (tour.image.startsWith('http') ? tour.image : c.base + tour.image) : null;
+      return {
+        to: conv.email, subject: T('Your trip details: {tour}', { tour: tour.title }),
+        preheader: T('Itinerary, what is included and the price for your group.'),
+        body: hello + p(esc(T('As promised in our chat, here are the details of {tour}.', { tour: tour.title }))) +
+          (img ? E.image(img, tour.title, c.url('/tours/' + tour.slug)) : '') +
+          E.rows([[esc(T('Duration')), esc(T('{n} days', { n: tour.duration_days }))], [esc(T('Difficulty')), esc(tour.difficulty || '')],
+            q ? [esc(T('Price for your group')), `${c.money(q.unit)} ${esc(T('per person'))} · <b>${c.money(q.total)}</b> ${esc(T('for {n} travellers', { n: people }))}`] : [esc(T('Price')), esc(T('From {0} pp.').replace('{0}', c.money(tour.price_eur)))],
+            date && [esc(T('Your dates')), esc(c.date(date))]].filter(Boolean)) +
+          (days.length ? E.heading(T('Itinerary')) + E.list(days) : '') +
+          ((tour.included || []).length ? E.heading(T('What’s included')) + E.list(tour.included.map(esc)) : '') +
+          p(esc(T('To book, fill in the short form on the tour page: no payment online. You then receive our bank details to pay a {pct}% deposit, and the rest is paid on arrival.', { pct: s.deposit_percent || 30 }))) +
+          E.button(T('Book this trip'), c.url('/tours/' + tour.slug) + '#book') +
+          (c.wa ? p(`<a href="https://wa.me/${c.wa}">${esc(T('Questions? Message us on WhatsApp'))}</a>`) : '') + signoff(c, s),
+      };
+    }
     if (kind === 'contact_autoreply') {
       return {
         to: conv.email, subject: T('We have received your message'),
@@ -346,7 +390,9 @@ async function build(job) {
       if (db.prepare("SELECT COUNT(*) n FROM messages WHERE conversation_id = ? AND role = 'user'").get(conv.id).n < 1) return { skip: 'no question asked' };
       const text = db.prepare("SELECT group_concat(content, ' ') t FROM messages WHERE conversation_id = ?").get(conv.id).t || '';
       const all = db.prepare('SELECT * FROM tours WHERE published = 1 ORDER BY featured DESC, sort').all().map(parseTour);
-      let picks = all.filter(t => text.includes('/tours/' + t.slug) || text.toLowerCase().includes(t.title.toLowerCase()));
+      const leadTours = (require('./ai').leadOf(conv).tours || []);
+      let picks = all.filter(t => leadTours.includes(t.slug));
+      if (!picks.length) picks = all.filter(t => text.includes('/tours/' + t.slug) || text.toLowerCase().includes(t.title.toLowerCase()));
       if (!picks.length) picks = all.filter(t => (/sahara|desert|dune|camel|désert|wüste|woestijn|desierto/i.test(text) ? t.category === 'sahara' : t.category === 'trek'));
       picks = picks.slice(0, 2).map(t => translate.localize('tour', t, c.lang));
       const ai = await aiFollowup(conv, c.lang, picks);
@@ -354,7 +400,12 @@ async function build(job) {
         to: conv.email, subject: T('Following up on your chat with Amnay'), marketing: true,
         preheader: T('A few ideas for your trip to Morocco.'),
         body: hello + p(esc(ai || T('Thank you for chatting with us yesterday. If you are still planning your trip, here are journeys that could suit you – and we are happy to adapt any of them.'))) +
-          picks.map(t => E.text(`<a href="${c.url('/tours/' + t.slug)}"><b>${esc(t.title)}</b></a><br><span class="muted">${esc(T('From {0} pp.').replace('{0}', c.money(t.price_eur)))}</span>`)).join('') +
+          picks.map(t => {
+            const L = require('./ai').leadOf(conv), n = parseInt(L.people, 10);
+            const q = n > 0 ? pricing.quote(t, n, /^\d{4}-\d{2}-\d{2}$/.test(L.start_date || '') ? L.start_date : sql(now()).slice(0, 10), s) : null;
+            const price = q ? `${c.money(q.unit)} ${esc(T('per person'))} · ${c.money(q.total)} ${esc(T('for {n} travellers', { n }))}` : esc(T('From {0} pp.').replace('{0}', c.money(t.price_eur)));
+            return E.text(`<a href="${c.url('/tours/' + t.slug)}"><b>${esc(t.title)}</b></a><br><span class="muted">${price}</span>`);
+          }).join('') +
           E.button(T('Ask us anything'), c.wa ? `https://wa.me/${c.wa}` : c.url('/contact')) + signoff(c, s),
       };
     }
@@ -405,8 +456,8 @@ async function runDue({ limit = 20 } = {}) {
 /** A sample email for the admin preview: uses the latest real booking/conversation when there is one. */
 async function preview(kind, lang) {
   const job = { id: 0, kind, lang, attempts: 0 };
-  if (['contact_autoreply', 'chat_followup'].includes(kind)) {
-    const conv = db.prepare("SELECT id FROM conversations WHERE email IS NOT NULL ORDER BY id DESC LIMIT 1").get();
+  if (['contact_autoreply', 'chat_followup', 'chat_details'].includes(kind)) {
+    const conv = db.prepare(`SELECT id FROM conversations WHERE email IS NOT NULL ${kind === 'chat_details' ? "AND lead LIKE '%\"tours\":[\"%'" : ''} ORDER BY id DESC LIMIT 1`).get();
     if (!conv) return { skip: 'No conversation with an email yet – the preview appears after the first chat or contact message.' };
     job.conversation_id = conv.id;
   } else {

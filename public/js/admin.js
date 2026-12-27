@@ -117,11 +117,18 @@
     b.disabled = false;
   });
 
-  // ---- settings: test AI
-  $('#test-ai')?.addEventListener('click', async () => {
-    const o = $('#test-ai-out'); o.textContent = 'Testing… (save the key first)';
-    const r = await post('/admin/settings/test-ai').catch(e => ({ ok: false, error: e.message }));
+  // ---- settings: test each AI, load Gemini models
+  document.querySelectorAll('.test-ai').forEach(b => b.addEventListener('click', async () => {
+    const o = b.parentElement.querySelector('.test-out'); o.textContent = 'Testing… (save the key first)';
+    const r = await post('/admin/settings/test-ai', { provider: b.dataset.provider }).catch(e => ({ ok: false, error: e.message }));
     o.textContent = r.ok ? '✅ ' + r.text : '❌ ' + r.error;
+  }));
+  $('#load-gemini-models')?.addEventListener('click', async e => {
+    const o = e.target.parentElement.querySelector('.test-out'); o.textContent = 'Loading… (save the key first)';
+    const r = await post('/admin/settings/ai-models', { provider: 'gemini' }).catch(err => ({ ok: false, error: err.message }));
+    if (!r.ok) { o.textContent = '❌ ' + r.error; return; }
+    $('#gemini-models').innerHTML = r.models.map(m => `<option value="${esc(m)}">`).join('');
+    o.textContent = `✅ ${r.models.length} models. Suggested: ${r.suggested}. Click the Model field to choose, or leave it empty.`;
   });
 
   // ---- inbox conversation: live updates, reply, AI draft

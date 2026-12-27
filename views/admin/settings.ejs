@@ -30,15 +30,24 @@
   <label>Email signature name<input name="signature_name" value="<%= s.signature_name || '' %>"></label><label>Language for AI email note<input name="email_language" value="<%= s.email_language || 'English' %>"></label>
   <label class="inline"><input type="checkbox" name="smtp_secure" value="1" <%= s.smtp_secure === '1' ? 'checked' : '' %>> Use SSL/TLS (port 465)</label>
 </div>
-<div class="panel grid2" id="ai"><h2 class="full">✦ AI — DeepSeek</h2>
-  <p class="full muted">Powers the website chat assistant, the homepage trip planner, personalised booking emails, blog writer, reply drafts and the dashboard assistant. Get a key at platform.deepseek.com.</p>
-  <label>DeepSeek API key <% if (s.deepseek_api_key_set) { %><small>(saved ✓ — leave empty to keep)</small><% } %><input type="password" name="deepseek_api_key" placeholder="sk-…" autocomplete="off"></label>
-  <label>Model<select name="deepseek_model"><% ['deepseek-chat','deepseek-reasoner'].forEach(m => { %><option <%= s.deepseek_model === m ? 'selected' : '' %>><%= m %></option><% }) %></select></label>
-  <label class="full">Assistant personality<textarea name="ai_persona" rows="3"><%= s.ai_persona %></textarea></label>
+<div class="panel grid2" id="ai"><h2 class="full">✦ AI: DeepSeek or Google Gemini</h2>
+  <p class="full muted">Powers the chat assistant (sales &amp; travel advice), the trip planner, the AI parts of the emails, the content studio, the blog writer, reply drafts and the dashboard assistant. Add one key or both: with both, the second takes over automatically if the first fails. Keys: platform.deepseek.com · aistudio.google.com/apikey</p>
+  <label>Main AI<select name="ai_provider"><option value="">Automatic (DeepSeek if set, else Gemini)</option><option value="deepseek" <%= s.ai_provider === 'deepseek' ? 'selected' : '' %>>DeepSeek</option><option value="gemini" <%= s.ai_provider === 'gemini' ? 'selected' : '' %>>Google Gemini</option></select></label>
+  <label class="inline" style="align-self:end"><input type="checkbox" name="ai_fallback" <%= s.ai_fallback !== '0' ? 'checked' : '' %>> Use the other AI as backup</label>
+  <fieldset class="full ai-prov"><legend>DeepSeek</legend>
+    <label>API key <% if (s.deepseek_api_key_set) { %><small>(saved ✓ — leave empty to keep)</small><% } %><input type="password" name="deepseek_api_key" placeholder="sk-…" autocomplete="off"></label>
+    <label>Model<select name="deepseek_model"><% ['deepseek-chat','deepseek-reasoner'].forEach(m => { %><option <%= s.deepseek_model === m ? 'selected' : '' %>><%= m %></option><% }) %></select></label>
+    <div><% if (s.deepseek_api_key_set) { %><label class="inline"><input type="checkbox" name="clear_deepseek"> Remove saved key</label> <% } %><button type="button" class="btn ghost sm test-ai" data-provider="deepseek">Test DeepSeek</button> <span class="muted test-out"></span></div>
+  </fieldset>
+  <fieldset class="full ai-prov"><legend>Google Gemini</legend>
+    <label>API key <% if (s.gemini_api_key_set) { %><small>(saved ✓ — leave empty to keep)</small><% } %><input type="password" name="gemini_api_key" placeholder="AIza…" autocomplete="off"></label>
+    <label>Model <small>(empty = fastest current model, chosen automatically<%= s.gemini_model_auto ? ': ' + s.gemini_model_auto : '' %>)</small><input name="gemini_model" list="gemini-models" value="<%= s.gemini_model || '' %>" placeholder="automatic"><datalist id="gemini-models"></datalist></label>
+    <div><% if (s.gemini_api_key_set) { %><label class="inline"><input type="checkbox" name="clear_gemini"> Remove saved key</label> <% } %><button type="button" class="btn ghost sm" id="load-gemini-models">Load models</button> <button type="button" class="btn ghost sm test-ai" data-provider="gemini">Test Gemini</button> <span class="muted test-out"></span></div>
+  </fieldset>
+<label class="full">Assistant personality<textarea name="ai_persona" rows="3"><%= s.ai_persona %></textarea></label>
   <label class="full">Company knowledge for the assistant <small>(facts the chat should know: pickup times and places, equipment rental, mules, food, payment, what to do on arrival in Marrakech… one fact per line)</small><textarea name="ai_knowledge" rows="8" placeholder="Pickup from Marrakech hotels at 8:00, about 1h30 to Imlil.&#10;Crampons and ice axe rental: included on winter tours.&#10;We can store luggage in Imlil for free."><%= s.ai_knowledge %></textarea></label>
   <label class="inline"><input type="checkbox" name="ai_enabled" <%= s.ai_enabled !== '0' ? 'checked' : '' %>> AI enabled</label>
-  <% if (s.deepseek_api_key_set) { %><label class="inline"><input type="checkbox" name="clear_deepseek"> Remove saved key</label><% } %>
-  <div class="full"><button type="button" class="btn ghost sm" id="test-ai">Test AI connection</button> <span id="test-ai-out" class="muted"></span></div>
+  <label class="full">Sales goals for the assistant <small>(what to promote now: offers, tours to push, dates with free places… one per line; only true facts)</small><textarea name="ai_sales_goals" rows="4" placeholder="Winter season: promote the Winter Toubkal Ascent.&#10;Families: suggest the Berber Villages trek.&#10;Groups of 6+: tell them to ask for a private-group price."><%= s.ai_sales_goals || '' %></textarea></label>
 </div>
 <button class="btn">💾 Save settings</button>
 </form>

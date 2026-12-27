@@ -1,0 +1,87 @@
+<%- include('_top', { title: 'Content studio' }) %>
+<h1>📣 Content studio</h1>
+<% if (msg) { %><div class="flash"><%= msg === 'saved' ? 'Saved.' : msg %></div><% } %>
+<% if (!aiOn) { %><div class="panel bank-panel needs"><b>Add a DeepSeek or Gemini key</b> in <a href="/admin/settings#ai">Settings → AI</a> to use the content studio.</div><% } %>
+
+<div class="cols">
+  <div class="panel">
+    <h2>Create content</h2>
+    <p class="muted">The AI writes from your own website: tours, prices, articles, team and company knowledge. Nothing is published automatically: you review, edit, approve and post.</p>
+    <form method="post" action="/admin/content/plan"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn" <%= aiOn ? '' : 'disabled' %>>✦ Plan next week (3 posts)</button>
+      <small class="muted">A tour in season, useful tips from an article, and an Amazigh culture post, for <%= weekDates.join(', ') %>.</small></form>
+    <hr>
+    <form method="post" action="/admin/content/social" class="grid2"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>One post about…<select name="topic" id="cs-topic"><option value="tour">A tour</option><option value="post">An article (travel tips)</option><option value="culture">Amazigh culture</option></select></label>
+      <label>Which one <small>(empty = next in rotation)</small>
+        <select name="ref" id="cs-ref"><option value="">Next in rotation</option>
+          <optgroup label="Tours" data-topic="tour"><% tours.forEach(t => { %><option value="<%= t.slug %>"><%= t.title %></option><% }) %></optgroup>
+          <optgroup label="Articles" data-topic="post"><% posts.forEach(p => { %><option value="<%= p.slug %>"><%= p.title %></option><% }) %></optgroup>
+          <optgroup label="Culture" data-topic="culture"><% CULTURE.forEach(c => { %><option value="<%= c %>"><%= c %></option><% }) %></optgroup>
+        </select></label>
+      <label>Post date<input type="date" name="date"></label>
+      <div style="align-self:end"><button class="btn ghost" <%= aiOn ? '' : 'disabled' %>>✦ Write post</button></div>
+    </form>
+    <hr>
+    <form method="post" action="/admin/content/blog" class="grid2"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="full">Blog draft for a keyword <small>(empty = the most important keyword of your SEO plan without an article)</small><input name="keyword" placeholder="e.g. toubkal in december"></label>
+      <div><button class="btn ghost" <%= aiOn ? '' : 'disabled' %>>✦ Write blog draft</button> <small class="muted">Takes about a minute. Saved as an unpublished draft.</small></div>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Autopilot</h2>
+    <form method="post" action="/admin/content/settings"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="inline"><input type="checkbox" name="content_autopilot" <%= s.content_autopilot === '1' ? 'checked' : '' %>> Every week, prepare next week's 3 posts</label><br>
+      <label class="inline"><input type="checkbox" name="content_autoblog" <%= s.content_autoblog === '1' ? 'checked' : '' %>> …and one blog draft</label><br>
+      <label>On<select name="content_autopilot_day"><% ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].forEach((d, i) => { %><option value="<%= i %>" <%= String(s.content_autopilot_day || '1') === String(i) ? 'selected' : '' %>><%= d %></option><% }) %></select></label>
+      <p class="muted">You get an email when the content is ready to review. <% if (s.content_last_run) { %>Last run: <%= s.content_last_run %>.<% } %></p>
+      <button class="btn sm">Save</button>
+    </form>
+    <% if (drafts.length) { %><h2 style="margin-top:18px">Blog drafts to review</h2>
+      <ul><% drafts.forEach(d => { %><li><a href="/admin/posts/<%= d.id %>"><%= d.title %></a> <small class="muted"><%= d.keyword || '' %></small></li><% }) %></ul>
+      <p class="muted">Add a personal story or photo from your own trips before publishing: Google rewards real experience. Translations are made automatically when you publish.</p><% } %>
+    <h2 style="margin-top:18px">How to post</h2>
+    <ol class="muted"><li>Edit the caption if you like and click <b>Approve</b>.</li><li>On the day: <b>Copy caption</b>, download the photo, post on Instagram and Facebook (or schedule it in Meta Business Suite, free).</li><li>Click <b>Mark as posted</b>.</li></ol>
+  </div>
+</div>
+
+<h2>Posts</h2>
+<% if (!items.length) { %><p class="muted">No content yet. Click “Plan next week” to start.</p><% } %>
+<div class="content-grid">
+<% items.forEach(it => { const img = it.image ? (it.image.startsWith('http') ? it.image : it.image) : ''; %>
+  <div class="content-card" id="c<%= it.id %>">
+    <% if (img) { %><img src="<%= img %>" alt="" loading="lazy"><% } %>
+    <form method="post" action="/admin/content/<%= it.id %>" class="cc-body"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div><span class="st <%= it.status === 'posted' ? 'confirmed' : it.status === 'approved' ? 'deposit_received' : 'awaiting_deposit' %>"><%= it.status %></span>
+        <span class="tag"><%= it.kind === 'blog' ? 'blog draft' : it.topic %></span> <b><%= it.title %></b></div>
+      <% if (it.kind === 'blog') { %>
+        <p><a href="/admin/posts/<%= it.post_id %>">Open the draft →</a></p><input type="hidden" name="caption_en" value=""><input type="hidden" name="caption_fr" value=""><input type="hidden" name="hashtags" value="">
+      <% } else { %>
+        <label>Caption (English)<textarea name="caption_en" rows="7"><%= it.caption_en %></textarea></label>
+        <label>Caption (French)<textarea name="caption_fr" rows="5"><%= it.caption_fr %></textarea></label>
+        <label>Hashtags<textarea name="hashtags" rows="2"><%= it.hashtags %></textarea></label>
+        <small class="muted">Link: <a href="<%= it.link %>" target="_blank" rel="noopener"><%= it.link.replace(/\?.*/, '') %></a> (tracked in Google Analytics)</small>
+      <% } %>
+      <label>Post date<input type="date" name="scheduled_for" value="<%= it.scheduled_for || '' %>"></label>
+      <div class="cc-actions">
+        <% if (it.kind !== 'blog') { %><button type="button" class="btn ghost sm copy-cap" data-lang="en">Copy EN</button><button type="button" class="btn ghost sm copy-cap" data-lang="fr">Copy FR</button>
+        <% if (img) { %><a class="btn ghost sm" href="<%= img %>" download>Photo</a><% } %><% } %>
+        <button class="btn sm" name="status" value="<%= it.status === 'draft' ? 'approved' : it.status === 'approved' ? 'posted' : 'posted' %>"><%= it.status === 'draft' ? 'Approve' : it.status === 'approved' ? 'Mark as posted' : 'Save' %></button>
+        <% if (it.status !== 'draft') { %><button class="btn ghost sm" name="status" value="draft">Back to draft</button><% } %>
+        <button class="btn ghost sm" name="action" value="delete" onclick="return confirm('Delete this item?')">Delete</button>
+      </div>
+    </form>
+  </div>
+<% }) %>
+</div>
+<script>
+document.querySelectorAll('.copy-cap').forEach(b => b.addEventListener('click', async () => {
+  const f = b.closest('form'); const cap = f.querySelector(`[name=caption_${b.dataset.lang}]`).value; const tags = f.querySelector('[name=hashtags]').value;
+  try { await navigator.clipboard.writeText(cap + '\n\n' + tags); b.textContent = 'Copied ✓'; } catch { b.textContent = 'Select & copy manually'; }
+  setTimeout(() => { b.textContent = b.dataset.lang === 'en' ? 'Copy EN' : 'Copy FR'; }, 2000);
+}));
+const topic = document.getElementById('cs-topic'), ref = document.getElementById('cs-ref');
+const sync = () => ref.querySelectorAll('optgroup').forEach(g => { g.hidden = g.dataset.topic !== topic.value; });
+topic?.addEventListener('change', () => { ref.value = ''; sync(); }); sync && topic && sync();
+</script>
+<%- include('_bottom') %>

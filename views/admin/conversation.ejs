@@ -15,7 +15,15 @@
   </div>
   <div>
     <div class="panel"><h2>Guest</h2><p><b><%= conv.name || '—' %></b><br><%= conv.email || 'no email' %><br><small>Started <%= conv.created_at %></small></p>
+      <% if (conv.phone) { %><p>📞 <%= conv.phone %></p><% } %>
       <% if (booking) { %><p>📅 Booking <a href="/admin/bookings/<%= booking.id %>"><b><%= booking.ref %></b></a><br><small><%= booking.tour_title %> · <%= booking.start_date %> · <%= booking.people %>p<br>Deposit <%= money(booking.deposit_eur) %> — <span class="st <%= booking.status %>"><%= booking.status.replace('_', ' ') %></span></small></p><% } %></div>
+    <% const L = (() => { try { return JSON.parse(conv.lead || '{}') || {}; } catch { return {}; } })(); %>
+    <div class="panel lead-card"><h2>✦ Sales profile <% if (conv.lead_score != null) { %><span class="chip <%= conv.lead_score >= 70 ? 'hot' : conv.lead_score >= 40 ? 'warm' : 'cold' %>"><%= conv.lead_score %>/100</span><% } %></h2>
+      <% if (!conv.lead) { %><p class="muted">Amnay fills this in automatically while it chats: dates, group, interests, how ready the guest is, and the best next step.</p><% } else { %>
+      <p><b><%= (conv.lead_stage || '').replace(/_/g, ' ') %></b> — <%= L.summary || '' %></p>
+      <dl><% [['When', L.start_date || L.travel_month], ['Days', L.days], ['People', L.people], ['From', L.country], ['Experience', L.experience], ['Interests', (L.interests || []).join(', ')], ['Tours', (L.tours || []).join(', ')], ['Budget', L.budget], ['Doubts', (L.objections || []).join(', ')]].filter(r => r[1]).forEach(r => { %><dt><%= r[0] %></dt><dd><%= r[1] %></dd><% }) %></dl>
+      <% if (L.next_step) { %><p style="margin-top:8px">👉 <b>Next step:</b> <%= L.next_step %></p><% } %><% } %>
+    </div>
     <div class="panel"><h2>Autopilot</h2><p class="muted">In AI mode, Amnay answers this guest automatically on the website chat. It hands over to you when it's unsure or the guest asks for a human.</p>
       <form method="post" action="/admin/inbox/<%= conv.id %>/mode"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="mode" value="<%= conv.mode === 'ai' ? 'human' : 'ai' %>">
         <button class="btn <%= conv.mode === 'ai' ? 'ghost' : 'gold' %> wide"><%= conv.mode === 'ai' ? '✋ Take over (human mode)' : '✦ Hand back to AI' %></button></form></div>

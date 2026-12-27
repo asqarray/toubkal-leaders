@@ -110,6 +110,7 @@ Aroumd (Armed) {0}, Imlil, High Atlas, Morocco
 Aroumd – Toubkal Refuge
 Aroumd → Sidi Chamharouch ({0} m)
 Arrival by camel
+As promised in our chat, here are the details of {tour}.
 Asgas amggaz!
 Ask Amnay · AI guide
 Ask a local guide about climbing Toubkal, Atlas treks or Sahara tours. Call or WhatsApp +{0} {1} {2} {3}, or send us a message.
@@ -145,7 +146,7 @@ Back to Marrakech
 Balance (paid on arrival)
 Balance on arrival:
 Bank
-Bank transfer
+Bank details
 Ben Nevis
 Berber Villages Trek
 Berber Villages Trek – {0} Days
@@ -171,6 +172,7 @@ Book
 Book a trip
 Book the M'Goun trek
 Book the Winter Toubkal Ascent
+Book this trip
 Book with confidence
 Book your journey
 Booking
@@ -237,7 +239,6 @@ Contact
 Contact a human
 Contact us – plan your Toubkal or Sahara trip
 Copied ✓
-Copy
 Country
 Couscous
 Couscous with seven vegetables
@@ -261,6 +262,7 @@ Day by day
 Day {0} — Back to Marrakech
 Day {0} — Marrakech to Aroumd
 Day {0} — Summit day
+Day {n}
 Day-by-day itinerary
 Daypack (you carry)
 Daypack ({0}–{1} L) and {2} litres of water
@@ -442,6 +444,8 @@ It's all about mountain trekking in Morocco. That is what we were founded on and
 It's your first high-altitude trek.
 Italy · Winter Toubkal Ascent
 Item
+Itinerary
+Itinerary, what is included and the price for your group.
 James & Emma
 January
 January – February
@@ -625,6 +629,7 @@ Ouarzazate
 Ouarzazate – Marrakech
 Our
 Our Amazigh guides answer every question — or ask Amnay, our AI assistant, right now.
+Our bank details are on their way to your inbox.
 Our favourite.
 Our guides are the secret behind our success: the people who will lead you, cook for you and keep you safe.
 Our guides grew up in the Toubkal valleys. They know every path, every family and every change in the weather.
@@ -714,6 +719,7 @@ Practical guides to Mount Toubkal, the High Atlas and the Sahara — plus storie
 Practical tips
 Prepare with our guides
 Price
+Price for your group
 Price from
 Price per person
 Price per person (summer season)
@@ -735,6 +741,7 @@ Questions, custom trips or group bookings — we usually reply within a few hour
 Questions? Chat with us →
 Questions? Just reply to this email or message us on WhatsApp at {phone}.
 Questions? Just reply to this email.
+Questions? Message us on WhatsApp
 Quick answer
 Quiet:
 Quieter routes away from the crowds
@@ -746,7 +753,6 @@ Read our full packing guide
 Ready for a snowy summit?
 Ready for the dunes?
 Ready?
-Reference
 Refuge ({0} m)
 Refuge / gîte accommodation
 Refuge Les Mouflons
@@ -897,7 +903,6 @@ Technical gear included
 Tell Amnay, our AI travel guide, what you dream of. It knows every trail, season and price — and a real guide checks every plan.
 Temperatures
 Terrain
-Test Bank
 Thank you for booking with us. Your place is {b1}reserved{b0} and will be {b1}confirmed as soon as we receive your deposit{b0}.
 Thank you for chatting with us yesterday. If you are still planning your trip, here are journeys that could suit you – and we are happy to adapt any of them.
 Thank you for travelling with us on {tour}. We hope the mountains, the desert and our tea stay with you for a long time.
@@ -911,7 +916,6 @@ The M'Goun gorges
 The Sahara
 The Sahara through creators' eyes
 The Toubkal Leaders Journal
-The Toubkal Leaders team
 The Yaz symbol represents the "free man". For us it means freedom with responsibility — to the mountain, to our community and to you.
 The balance is paid in cash (euros or dirhams) when you arrive.
 The benefits beyond the rule
@@ -953,6 +957,7 @@ Tizi n'Aït Imi ({0} m)
 Tizi n'Tamatert pass ({0} m)
 Tizi n'Tichka
 Tizi n'Tichka pass ({0} m)
+To book, fill in the short form on the tour page: no payment online. You then receive our bank details to pay a {pct}% deposit, and the rest is paid on arrival.
 Todra Gorge
 Toiletries, quick-dry towel
 Total
@@ -966,7 +971,6 @@ Toubkal Circuit Trek
 Toubkal Circuit Trek – {0} Days
 Toubkal Circuit – {0} days
 Toubkal Leaders
-Toubkal Leaders SARL (test)
 Toubkal Leaders home
 Toubkal Leaders journal
 Toubkal Leaders – Mount Toubkal Treks & Sahara Desert Tours
@@ -1130,6 +1134,7 @@ YouTube
 Your adventure is getting close! Here is everything you need to prepare.
 Your booking
 Your contacts for the day of departure.
+Your dates
 Your email so we can reply
 Your guides
 Your next adventure
@@ -1140,6 +1145,7 @@ Your review helps other travellers find honest local guides – and it means the
 Your schedule is tight.
 Your summit. Your dunes. Our home.
 Your trip
+Your trip details: {tour}
 Your trip is confirmed – {tour} ({ref})
 Your trip starts very soon and our team is getting ready to welcome you.
 Zagora
@@ -1210,6 +1216,7 @@ first aid and altitude illness
 fit hikers short on time
 for more comparisons.
 for most hikers is
+for {n} travellers
 from
 from roughly {0} m upward.
 from {0}
@@ -1337,6 +1344,7 @@ yes
 {0}–{1} per person per day, total
 {0}–{1} per person per night
 {days} days before departure we send you your pre-departure guide: packing list, meeting point and your guide’s contact.
+{n} days
 {n} days to go: your pre-departure guide for {tour}
 {n} traveller
 {n} travellers

@@ -60,6 +60,11 @@ router.post('/chat/message', limit(30, 600e3), async (req, res) => {
 
   const wantsHuman = /\b(human|real person|agent|operator|speak to (someone|a person))\b/i.test(content);
   if (conv.mode === 'ai' && !wantsHuman && ai.aiAvailable()) {
+    // First mention of a group size or dates: update the profile first so Amnay can quote the exact price.
+    const L = ai.leadOf(conv);
+    if ((!L.people || (!L.start_date && !L.travel_month)) && /\d|\b(solo|alone|couple|two|three|four|five|six|seul|deux|trois|quatre|cinq|zwei|drei|vier|fünf|twee|drie|vijf|dos|tres|cuatro|cinco|january|february|march|april|may|june|july|august|september|october|november|december|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|januar|februar|märz|juni|juli|oktober|dezember|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|maart|mei|augustus)\b/i.test(content)) {
+      await Promise.race([ai.updateLead(conv.id).catch(() => null), new Promise(r => setTimeout(r, 8000))]);
+    }
     try {
       const { text, handoff } = await ai.chatReply(conv.id, { page: String(req.body.page || '').slice(0, 200), lang: i18n.CODES.includes(req.body.lang) ? req.body.lang : (conv.lang || 'en') });
       addMessage(conv.id, 'assistant', text);
@@ -78,6 +83,11 @@ router.post('/chat/message', limit(30, 600e3), async (req, res) => {
     db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
     addMessage(conv.id, 'assistant', 'Of course — a member of our team will reply here as soon as possible (usually within a few hours). Leave your email so we can also answer you there.');
     mailer.notifyAdmin('A chat guest is waiting for a reply', `<p>Conversation #${conv.id}: “${mailer.esc(content)}”</p>`).catch(() => {});
+  }
+  // Keep the sales profile up to date in the background (does not slow the reply).
+  if (ai.aiAvailable()) {
+    ai.updateLead(conv.id).then(() => require('../automation').syncConversation(conv.id))
+      .catch(e => console.warn('lead update skipped:', e.message));
   }
   const after = parseInt(req.body.after, 10) || 0;
   const fresh = db.prepare('SELECT mode FROM conversations WHERE id = ?').get(conv.id);
