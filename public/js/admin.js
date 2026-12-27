@@ -119,13 +119,15 @@
 
   // ---- settings: test each AI, load Gemini models
   document.querySelectorAll('.test-ai').forEach(b => b.addEventListener('click', async () => {
-    const o = b.parentElement.querySelector('.test-out'); o.textContent = 'Testing… (save the key first)';
-    const r = await post('/admin/settings/test-ai', { provider: b.dataset.provider }).catch(e => ({ ok: false, error: e.message }));
-    o.textContent = r.ok ? '✅ ' + r.text : '❌ ' + r.error;
+    const o = b.parentElement.querySelector('.test-out'); o.textContent = 'Testing…';
+    const key = b.closest('fieldset')?.querySelector('input[type=password]')?.value || '';
+    const r = await post('/admin/settings/test-ai', { provider: b.dataset.provider, key }).catch(e => ({ ok: false, error: e.message }));
+    o.textContent = r.ok ? '✅ ' + r.text + (key ? ' Key saved.' : '') : '❌ ' + r.error;
   }));
   $('#load-gemini-models')?.addEventListener('click', async e => {
-    const o = e.target.parentElement.querySelector('.test-out'); o.textContent = 'Loading… (save the key first)';
-    const r = await post('/admin/settings/ai-models', { provider: 'gemini' }).catch(err => ({ ok: false, error: err.message }));
+    const o = e.target.parentElement.querySelector('.test-out'); o.textContent = 'Loading…';
+    const key = e.target.closest('fieldset')?.querySelector('input[type=password]')?.value || '';
+    const r = await post('/admin/settings/ai-models', { provider: 'gemini', key }).catch(err => ({ ok: false, error: err.message }));
     if (!r.ok) { o.textContent = '❌ ' + r.error; return; }
     $('#gemini-models').innerHTML = r.models.map(m => `<option value="${esc(m)}">`).join('');
     o.textContent = `✅ ${r.models.length} models. Suggested: ${r.suggested}. Click the Model field to choose, or leave it empty.`;

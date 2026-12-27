@@ -431,7 +431,7 @@ router.post('/settings', (req, res) => {
   if (req.body.iban) { const chk = ibanCheck(req.body.iban); if (chk.ok) setSetting('iban', formatIban(chk.iban)); }
   setSetting('ai_enabled', req.body.ai_enabled ? '1' : '0');
   setSetting('ai_fallback', req.body.ai_fallback ? '1' : '0');
-  for (const k of SECRET_KEYS) if (req.body[k]) setSetting(k, String(req.body[k]).trim());
+  for (const k of SECRET_KEYS) if (req.body[k]) setSetting(k, k === 'smtp_pass' ? String(req.body[k]).trim() : String(req.body[k]).replace(/^[\s"'`]+|[\s"'`]+$/g, '').replace(/\s+/g, ''));
   if (req.body.clear_deepseek) setSetting('deepseek_api_key', '');
   if (req.body.clear_gemini) setSetting('gemini_api_key', '');
   if (req.body.gemini_api_key || req.body.clear_gemini || 'gemini_model' in req.body) { setSetting('gemini_model_auto', ''); setSetting('gemini_models_auto', ''); }
@@ -552,7 +552,16 @@ router.post('/settings/test-email', async (req, res) => {
     res.redirect(`/admin/settings?msg=${r.simulated ? 'simulated' : 'mailok'}`);
   } catch (e) { res.redirect('/admin/settings?msg=' + encodeURIComponent('Email error: ' + e.message)); }
 });
+// A key typed in the form but not saved yet: save it before testing (keys are trimmed of spaces and quotes).
+function saveTypedKey(body) {
+  const name = body.provider === 'gemini' ? 'gemini' : body.provider === 'deepseek' ? 'deepseek' : null;
+  const key = String(body.key || '').replace(/^[\s"'`]+|[\s"'`]+$/g, '').replace(/\s+/g, '');
+  if (!name || !key) return;
+  setSetting(name + '_api_key', key);
+  if (name === 'gemini') { setSetting('gemini_model_auto', ''); setSetting('gemini_models_auto', ''); }
+}
 router.post('/settings/test-ai', async (req, res) => {
+  saveTypedKey(req.body);
   const which = ['deepseek', 'gemini'].includes(req.body.provider) ? req.body.provider : null;
   try {
     if (which) { const r = await ai.testProvider(which); return res.json({ ok: true, text: `${r.provider} (${r.model}) answered in ${(r.ms / 1000).toFixed(1)} s: “${r.reply}”` }); }
@@ -561,6 +570,7 @@ router.post('/settings/test-ai', async (req, res) => {
   } catch (e) { res.json({ ok: false, error: e.message }); }
 });
 router.post('/settings/ai-models', async (req, res) => {
+  saveTypedKey(req.body);
   try {
     const name = req.body.provider === 'gemini' ? 'gemini' : 'deepseek';
     const ids = await ai.listModels(name);
