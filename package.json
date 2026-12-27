@@ -19,6 +19,8 @@
     "cookie-session": "^2.1.1",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
+    "imapflow": "^2.15.2",
+    "mailparser": "^3.15.15",
     "marked": "^18.4.2",
     "mjml": "^4.18.0",
     "multer": "^2.5.0",

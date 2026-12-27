@@ -295,10 +295,10 @@ router.post('/inbox/:id/reply', async (req, res) => {
   const text = String(req.body.content || '').trim();
   if (!text) return res.status(400).json({ error: 'empty' });
   addMessage(conv.id, 'admin', text);
-  db.prepare("UPDATE conversations SET mode = 'human', unread = 0 WHERE id = ?").run(conv.id);
+  db.prepare("UPDATE conversations SET mode = 'human', unread = 0, ai_draft = NULL, ai_note = NULL, waiting_since = NULL WHERE id = ?").run(conv.id);
   let emailed = false, emailError = null;
   if (req.body.email && conv.email) {
-    try { await mailer.sendReply(conv.email, conv.name, text); emailed = true; } catch (e) { emailError = e.message; }
+    try { await mailer.sendReply(conv.email, conv.name, text, { subject: conv.email_subject, msgid: conv.email_msgid, refs: conv.email_refs }); emailed = true; } catch (e) { emailError = e.message; }
   }
   res.json({ ok: true, emailed, emailError });
 });
@@ -416,7 +416,7 @@ router.post('/testimonials', (req, res) => {
 });
 
 // ---------------------------------------------------------------- settings
-const SECRET_KEYS = ['smtp_pass', 'deepseek_api_key', 'gemini_api_key'];
+const SECRET_KEYS = ['smtp_pass', 'deepseek_api_key', 'gemini_api_key', 'imap_pass'];
 router.get('/settings', (req, res) => {
   const s = getSettings();
   for (const k of SECRET_KEYS) if (s[k]) s[k + '_set'] = true;
@@ -426,12 +426,13 @@ router.post('/settings', (req, res) => {
   const allowed = ['site_name', 'tagline', 'phone', 'whatsapp', 'email', 'address', 'admin_notify_email', 'mail_from', 'signature_name',
     'account_holder', 'bank_name', 'iban', 'swift', 'deposit_percent', 'deposit_deadline_days', 'currency', 'cancellation_policy', 'payment_instructions_extra',
     'smtp_host', 'smtp_port', 'smtp_user', 'smtp_secure', 'deepseek_model', 'deepseek_base_url', 'ai_provider', 'gemini_model', 'ai_persona', 'ai_sales_goals', 'ai_knowledge', 'google_site_verification', 'bing_site_verification', 'email_language',
-    'instagram', 'facebook', 'tripadvisor', 'youtube', 'tiktok', 'google_analytics_id', 'base_url', 'years_experience', 'toubkal_summits', 'winter_months'];
+    'instagram', 'facebook', 'tripadvisor', 'youtube', 'tiktok', 'google_analytics_id', 'base_url', 'years_experience', 'toubkal_summits', 'winter_months',
+    'autoreply_chat', 'autoreply_chat_wait', 'autoreply_contact', 'autoreply_email', 'imap_host', 'imap_port', 'imap_user'];
   for (const k of allowed) if (k in req.body) setSetting(k, String(req.body[k]).trim());
   if (req.body.iban) { const chk = ibanCheck(req.body.iban); if (chk.ok) setSetting('iban', formatIban(chk.iban)); }
   setSetting('ai_enabled', req.body.ai_enabled ? '1' : '0');
   setSetting('ai_fallback', req.body.ai_fallback ? '1' : '0');
-  for (const k of SECRET_KEYS) if (req.body[k]) setSetting(k, k === 'smtp_pass' ? String(req.body[k]).trim() : String(req.body[k]).replace(/^[\s"'`]+|[\s"'`]+$/g, '').replace(/\s+/g, ''));
+  for (const k of SECRET_KEYS) if (req.body[k]) setSetting(k, ['smtp_pass', 'imap_pass'].includes(k) ? String(req.body[k]).trim() : String(req.body[k]).replace(/^[\s"'`]+|[\s"'`]+$/g, '').replace(/\s+/g, ''));
   if (req.body.clear_deepseek) setSetting('deepseek_api_key', '');
   if (req.body.clear_gemini) setSetting('gemini_api_key', '');
   if (req.body.gemini_api_key || req.body.clear_gemini || 'gemini_model' in req.body) { setSetting('gemini_model_auto', ''); setSetting('gemini_models_auto', ''); }
@@ -568,6 +569,11 @@ router.post('/settings/test-ai', async (req, res) => {
     const t = await ai.complete([{ role: 'user', content: 'Reply with: Azul! AI connected.' }], { max_tokens: 20 });
     res.json({ ok: true, text: `${ai.lastProviderUsed()}: ${t}` });
   } catch (e) { res.json({ ok: false, error: e.message }); }
+});
+router.post('/settings/check-mailbox', async (req, res) => {
+  const r = await require('../autoreply').checkMailbox({ force: true }).catch(e => ({ error: e.message }));
+  if (r.error) return res.json({ ok: false, error: r.error });
+  res.json({ ok: true, text: r.started ? 'Connected. From now on, new emails are read every 2 minutes.' : `Connected. ${r.read} new email(s): ${r.answered} answered, ${r.drafted} waiting for you, ${r.ignored} ignored (automatic or newsletters).` });
 });
 router.post('/settings/ai-models', async (req, res) => {
   saveTypedKey(req.body);

@@ -108,6 +108,15 @@ Amnay answers travel questions from the site's own content (tours, prices, itine
 
 After each message the AI keeps a **sales profile** of the conversation (dates, group, interests, doubts, score 0–100, stage, next step). It is shown in **Admin → Inbox** (filter "Best leads"). When a guest gives their email, the **trip details email** goes out at once (itinerary, what is included, their price, booking button), and the AI **follow-up** 24 hours later if they have not booked.
 
+## Automatic replies
+
+**Admin → Settings → 🤖 Automatic replies.** Amnay answers guests for you, in their language, from the website's facts:
+- **Website chat:** if a guest asks for a person (or Amnay hands over) and nobody answers within 10 minutes (you choose), Amnay helps them meanwhile and says the team will also reply.
+- **Contact form:** the message is answered by email at once (or written as a draft for you).
+- **Your mailbox:** emails guests send to info@toubkalleader.com are read every 2 minutes (IMAP, same account as email sending; Hostinger: imap.hostinger.com, port 993) and answered in the same email thread, or drafted for you. Only emails arriving after you turn it on are answered, and nothing in the mailbox is changed.
+
+Each channel can be set to **Answer automatically**, **Draft for me** or **Off**. Safety rules: payments, payment proofs, changes, cancellations, refunds, complaints and custom quotes are never answered automatically (the draft waits for you in the Inbox, marked "🤖 draft ready", and you get an email); newsletters and automatic emails are ignored; at most 3 automatic emails to the same person a day. Every automatic email says it was written by Amnay and that the team reads every conversation.
+
 ## Content studio (content automation)
 
 **Admin → Content studio** prepares social media posts and blog drafts from the website's own content:

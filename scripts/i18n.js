@@ -49,7 +49,7 @@ function contentStrings() {
 // Strings written in the code (page titles, emails, chat, scripts) rather than visible in a page.
 function codeStrings() {
   const out = new Set(i18n.JS_KEYS);
-  const files = ['src/routes/public.js', 'src/routes/api.js', 'src/mailer.js', 'src/automation.js', 'src/emails/layout.js', 'views/partials/head.ejs', 'server.js'];
+  const files = ['src/routes/public.js', 'src/routes/api.js', 'src/mailer.js', 'src/automation.js', 'src/autoreply.js', 'src/emails/layout.js', 'views/partials/head.ejs', 'server.js'];
   const pats = [/\b(?:title|description|intro|h1):\s*'((?:[^'\\]|\\.){4,})'/g, /\b(?:t|T|lab|res\.locals\.t)\('((?:[^'\\]|\\.){2,})'/g,
     /\btt\(lang, '((?:[^'\\]|\\.){2,})'/g, /\bi18n\.t\((?:lang|input\.lang), '((?:[^'\\]|\\.){2,})'/g];
   for (const f of files) {

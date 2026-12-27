@@ -201,7 +201,7 @@ router.post('/contact', (req, res) => {
   const conv = createConversation({ name: String(name).slice(0, 120), email: String(email).slice(0, 160), channel: 'contact' });
   addMessage(conv.id, 'user', `${subject ? `[${String(subject).slice(0, 150)}] ` : ''}${String(message).slice(0, 5000)}`);
   db.prepare("UPDATE conversations SET mode = 'human', lang = ? WHERE id = ?").run(req.lang, conv.id);
-  automation.contactReceived(conv.id);
+  require('../autoreply').onContact(conv.id).catch(e => console.error('contact autoreply', e.message));
   mailer.notifyAdmin(`New message from ${name}`, `<p><b>${mailer.esc(name)}</b> &lt;${mailer.esc(email)}&gt;</p><p>${mailer.esc(message)}</p>`).catch(() => {});
   res.redirect('/contact?sent=1');
 });

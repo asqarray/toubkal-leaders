@@ -220,7 +220,7 @@ function quotesFor(tours, lead, s) {
   }).join('\n');
 }
 
-async function chatReply(conversationId, { page = '', lang = 'en' } = {}) {
+async function chatReply(conversationId, { page = '', lang = 'en', channel = 'chat', waited = false } = {}) {
   const c = aiConfig();
   const s = c.s;
   const conv = db.prepare('SELECT * FROM conversations WHERE id = ?').get(conversationId);
@@ -239,7 +239,14 @@ async function chatReply(conversationId, { page = '', lang = 'en' } = {}) {
   const known = Object.entries({ name: conv?.name, email: conv?.email, phone: conv?.phone, ...lead })
     .filter(([k, v]) => v && !['summary', 'next_step', 'score', 'stage'].includes(k) && String(v).length < 200)
     .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`).join('; ');
-  const system = `You are "Amnay", the AI travel advisor and sales assistant of ${s.site_name || 'Toubkal Leaders'}.
+  const bookings = conv?.email ? db.prepare("SELECT ref, tour_title, start_date, people, total_eur, deposit_eur, status FROM bookings WHERE lower(email) = lower(?) ORDER BY id DESC LIMIT 3").all(conv.email) : [];
+  const bookingInfo = bookings.length ? `This guest already has booking(s) with us: ${bookings.map(b => `${b.ref}: ${b.tour_title}, start ${b.start_date}, ${b.people} people, total €${b.total_eur}, deposit €${b.deposit_eur}, status ${b.status.replace(/_/g, ' ')}`).join(' | ')}. Answer questions about it; for any change, cancellation, refund or payment confirmation, hand over to the team.` : '';
+  const emailMode = channel === 'email' ? `
+THIS IS AN EMAIL REPLY (not a chat): the guest wrote to us by ${conv?.channel === 'contact' ? 'the contact form' : 'email'}. Answer everything they asked in one complete email: greet them by first name ("Azul ${(conv?.name || '').split(/\s+/)[0] || ''}!"), 120–250 words, short paragraphs, links as markdown with the URLs given. Do not add a signature (it is added automatically). Do not ask for their email (you already have it). You may ask the one or two questions you need to prepare their trip.
+Hand over (end with [HANDOFF]) when: they want to change, cancel or get a refund; they say they paid or send a payment proof; they complain; they ask for a custom itinerary or group price you cannot give from the facts; they ask for something not covered by the facts; the message is not about travel with us (suppliers, partnerships, job requests, spam). When you hand over, still write a short kind holding reply saying the team will answer personally within 24 hours.` : '';
+  const waitNote = waited ? `\nTHE GUEST IS WAITING FOR OUR TEAM: they asked for a person (or you handed over) and nobody has answered yet. Start with one short line: the team has been told and will also reply, and meanwhile you can help. Then answer their questions fully. Do not hand over again unless the request is really something only the team can do.` : '';
+  const system = `You are "Amnay", the AI travel advisor and sales assistant of ${s.site_name || 'Toubkal Leaders'}.${emailMode}${waitNote}
+${bookingInfo}
 Today is ${today} (${pricing.seasonFor(today, s)} season prices apply now). The guest is viewing: ${page || 'the website'}.
 ${s.ai_persona || 'Warm, concise, knowledgeable about the High Atlas, Mount Toubkal and the Moroccan Sahara. Proud of Amazigh culture.'}
 
@@ -279,7 +286,9 @@ Rules:
     if (m.role === 'user') msgs.push({ role: 'user', content: m.content });
     else if (m.role === 'assistant' || m.role === 'admin') msgs.push({ role: 'assistant', content: m.content });
   }
-  const text = await complete(msgs, { temperature: 0.6, max_tokens: 550 });
+  // The model must answer a guest turn: when our holding note came last, ask it to answer the guest's open questions.
+  if (msgs[msgs.length - 1].role !== 'user') msgs.push({ role: 'user', content: '(The guest is still waiting: answer their questions above now.)' });
+  const text = await complete(msgs, { temperature: 0.6, max_tokens: channel === 'email' ? 900 : 550 });
   const handoff = text.includes('[HANDOFF]');
   return { text: text.replace('[HANDOFF]', '').trim(), handoff };
 }

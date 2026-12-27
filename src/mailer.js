@@ -20,7 +20,7 @@ function transport(s) {
   });
 }
 
-async function send({ to, subject, html, text, replyTo }) {
+async function send({ to, subject, html, text, replyTo, inReplyTo, references, headers }) {
   const s = getSettings();
   const from = s.mail_from || `"${s.site_name || 'Toubkal Leaders'}" <${s.email || 'no-reply@toubkalleader.com'}>`;
   const t = transport(s);
@@ -31,7 +31,7 @@ async function send({ to, subject, html, text, replyTo }) {
     fs.writeFileSync(file, `<!-- To: ${esc(to)} | Subject: ${esc(subject)} -->\n${html}`);
     return { saved: file, simulated: true };
   }
-  return t.sendMail({ from, to, subject, html, text, replyTo: replyTo || s.email });
+  return t.sendMail({ from, to, subject, html, text, replyTo: replyTo || s.email, inReplyTo, references, headers });
 }
 
 // Translate a sentence for the guest's language: "{name}" placeholders are filled after translation
@@ -106,12 +106,13 @@ async function notifyAdmin(subject, htmlInner) {
   return send({ to, subject, html: shell(s, htmlInner) });
 }
 
-async function sendReply(to, name, text) {
+async function sendReply(to, name, text, thread = {}) {
   const s = getSettings();
   const inner = `<p style="margin-top:0">Azul ${esc(name || '')},</p>` +
     esc(text).split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('') +
     `<p>${esc(s.signature_name || 'The Toubkal Leaders team')}</p>`;
-  return send({ to, subject: `Your message to ${s.site_name || 'Toubkal Leaders'}`, html: shell(s, inner), text });
+  const subject = thread.subject ? (/^re:/i.test(thread.subject) ? thread.subject : 'Re: ' + thread.subject) : `Your message to ${s.site_name || 'Toubkal Leaders'}`;
+  return send({ to, subject, html: shell(s, inner), text, inReplyTo: thread.msgid || undefined, references: [thread.refs, thread.msgid].filter(Boolean).join(' ') || undefined });
 }
 
 module.exports = { send, sendBookingEmail, notifyAdmin, sendReply, bookingEmailHtml, esc, money, tt, LOCALE, shell };

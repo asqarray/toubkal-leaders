@@ -49,6 +49,22 @@
   <label class="inline"><input type="checkbox" name="ai_enabled" <%= s.ai_enabled !== '0' ? 'checked' : '' %>> AI enabled</label>
   <label class="full">Sales goals for the assistant <small>(what to promote now: offers, tours to push, dates with free places… one per line; only true facts)</small><textarea name="ai_sales_goals" rows="4" placeholder="Winter season: promote the Winter Toubkal Ascent.&#10;Families: suggest the Berber Villages trek.&#10;Groups of 6+: tell them to ask for a private-group price."><%= s.ai_sales_goals || '' %></textarea></label>
 </div>
+<div class="panel grid2" id="autoreply"><h2 class="full">🤖 Automatic replies</h2>
+  <p class="full muted">Amnay answers guests for you, in their language, from your website's facts (tours, prices, itineraries, articles, company knowledge). <b>Answer automatically</b> sends the answer; <b>Draft for me</b> puts it ready in the Inbox reply box for you to check and send. Messages about payments, changes, cancellations, refunds, complaints or custom quotes are never answered automatically: you get them with a draft. Never more than 3 automatic emails to the same person a day.</p>
+  <% const sel = (k) => { const v = s[k] || 'auto'; return [['auto','Answer automatically'],['draft','Draft for me'],['off','Off']].map(([o,l]) => `<option value="${o}" ${v === o ? 'selected' : ''}>${l}</option>`).join(''); }; %>
+  <label>Website chat, when a guest waits for the team<select name="autoreply_chat"><option value="auto" <%= (s.autoreply_chat || 'auto') === 'auto' ? 'selected' : '' %>>Amnay answers if nobody replies in time</option><option value="off" <%= s.autoreply_chat === 'off' ? 'selected' : '' %>>Wait for the team</option></select></label>
+  <label>…after (minutes)<input type="number" name="autoreply_chat_wait" min="1" max="1440" value="<%= s.autoreply_chat_wait || 10 %>"></label>
+  <label>Contact form messages<select name="autoreply_contact"><%- sel('autoreply_contact') %></select></label>
+  <label>Emails guests send to your mailbox<select name="autoreply_email"><%- sel('autoreply_email') %></select></label>
+  <fieldset class="full ai-prov"><legend>Your mailbox (to read guests' emails)</legend>
+    <p class="muted" style="margin:0 0 8px">Leave empty to use the same account as “Email sending” above (for Hostinger: imap.hostinger.com, port 993). Checked every 2 minutes; only emails arriving after you turn this on are answered, and nothing in your mailbox is changed or deleted.</p>
+    <label>IMAP server<input name="imap_host" value="<%= s.imap_host || '' %>" placeholder="imap.hostinger.com"></label>
+    <label>Port<input name="imap_port" value="<%= s.imap_port || '' %>" placeholder="993"></label>
+    <label>Username<input name="imap_user" value="<%= s.imap_user || '' %>" placeholder="same as SMTP"></label>
+    <label>Password <% if (s.imap_pass_set) { %><small>(saved ✓)</small><% } %><input type="password" name="imap_pass" placeholder="same as SMTP" autocomplete="off"></label>
+    <div class="full"><button type="button" class="btn ghost sm" id="check-mailbox">Check mailbox now</button> <span class="muted test-out"><%= s.imap_last_error ? '❌ Last error: ' + s.imap_last_error : (s.imap_last_check ? 'Last checked: ' + s.imap_last_check : '') %></span></div>
+  </fieldset>
+</div>
 <button class="btn">💾 Save settings</button>
 </form>
 <div class="cols" style="margin-top:24px">

@@ -122,3 +122,5 @@ fieldset.ai-prov legend{font-weight:800;padding:0 6px}fieldset.ai-prov>div{grid-
 .content-card img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;max-height:260px}
 .content-card .cc-body{padding:12px 14px;display:grid;gap:8px}.content-card textarea{width:100%;font:inherit;font-size:13px}
 .content-card .cc-actions{display:flex;flex-wrap:wrap;gap:6px}
+.flash.warn { background: #fbefd5; color: #7a4a0e; font-weight: 400; }
+.tag.needs { background: #f7dcd8; color: #8a2a1e; }

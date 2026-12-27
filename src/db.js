@@ -77,6 +77,7 @@ addColumn('conversations', 'phone', 'TEXT');
 addColumn('conversations', 'lead', 'TEXT');              // JSON the AI keeps up to date: dates, group, interests, stage…
 addColumn('conversations', 'lead_score', 'INTEGER');     // 0–100, how likely to book
 addColumn('conversations', 'lead_stage', 'TEXT');        // browsing | interested | ready_to_book | booked | lost
+for (const c of ['waiting_since', 'ai_draft', 'email_subject', 'email_msgid', 'email_refs', 'ai_note']) addColumn('conversations', c, 'TEXT');
 addColumn('bookings', 'unit_price_eur', 'REAL');
 
 const JSON_FIELDS = ['highlights', 'itinerary', 'included', 'excluded', 'gallery', 'group_prices', 'videos'];

@@ -6,7 +6,8 @@
       <% messages.forEach(m => { %><div class="bubble <%= m.role %>"><span class="who"><%= m.role === 'user' ? (conv.name || 'Guest') : m.role === 'assistant' ? 'Amnay (AI)' : m.role === 'admin' ? 'You' : 'System' %> · <%= String(m.created_at).slice(11, 16) %></span><div><%= m.content %></div></div><% }) %>
     </div>
     <form id="reply-form" class="reply">
-      <textarea name="content" rows="4" placeholder="Write your reply…"></textarea>
+      <% if (conv.ai_note || conv.ai_draft) { %><div class="flash warn">🤖 <b><%= conv.ai_draft ? 'Amnay prepared this reply' : 'Needs you' %></b><%= conv.ai_note ? ': ' + conv.ai_note : '' %>.<%= conv.ai_draft ? ' Check it, change what you like and click Send.' : '' %></div><% } %>
+      <textarea name="content" rows="<%= conv.ai_draft ? 10 : 4 %>" placeholder="Write your reply…"><%= conv.ai_draft || '' %></textarea>
       <div class="row"><button type="button" class="ai-btn" id="ai-draft" <%= aiOn ? '' : 'disabled' %>>✦ AI draft reply</button>
         <% if (conv.email) { %><label class="inline"><input type="checkbox" name="email" checked> Also send by email to <%= conv.email %></label><% } else { %><small class="muted">No email known — reply appears in the website chat only.</small><% } %>
         <button class="btn">Send</button></div>

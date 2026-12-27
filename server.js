@@ -90,4 +90,5 @@ app.listen(PORT, () => {
   console.log(`ⵣ Toubkal Leaders running on http://localhost:${PORT}  (admin: /admin)`);
   require('./src/automation').start();
   require('./src/content').start();
+  require('./src/autoreply').start();
 });

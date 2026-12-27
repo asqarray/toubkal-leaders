@@ -133,6 +133,12 @@
     o.textContent = `✅ ${r.models.length} models. Suggested: ${r.suggested}. Click the Model field to choose, or leave it empty.`;
   });
 
+  $('#check-mailbox')?.addEventListener('click', async e => {
+    const o = e.target.parentElement.querySelector('.test-out'); o.textContent = 'Connecting… (save your settings first)';
+    const r = await post('/admin/settings/check-mailbox', {}).catch(err => ({ ok: false, error: err.message }));
+    o.textContent = r.ok ? '✅ ' + r.text : '❌ ' + r.error;
+  });
+
   // ---- inbox conversation: live updates, reply, AI draft
   const thread = $('#thread');
   if (thread) {

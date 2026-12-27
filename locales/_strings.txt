@@ -612,6 +612,7 @@ November
 November–February: nights near {0} °C
 October
 October – April
+Of course — a member of our team will reply here as soon as possible (usually within a few hours). Leave your email so we can also answer you there.
 Off the beaten path
 Official mountain guides (
 Official mountain guides trained in first aid and winter skills — mandatory on Toubkal and non-negotiable for us.
@@ -908,6 +909,7 @@ Thank you for chatting with us yesterday. If you are still planning your trip, h
 Thank you for travelling with us on {tour}. We hope the mountains, the desert and our tea stay with you for a long time.
 Thank you for travelling with us.
 Thank you for writing to us. A member of our team will answer within {0} hours, usually much sooner.
+Thanks for your message! Our team has been notified and will reply here shortly. You can also reach us on WhatsApp.
 The
 The Amazigh calendar is an
 The High Atlas
@@ -939,6 +941,7 @@ The third option: Erg Chigaga
 Thermal base layers
 Things to do in Imlil
 Think
+This answer was written by Amnay, our AI assistant, from the information on our website. A member of our team reads every conversation: simply reply to this email and we will help you personally.
 This is Morocco's
 This link is not valid
 This trail doesn't exist. Let us guide you back.
@@ -1137,6 +1140,7 @@ Your contacts for the day of departure.
 Your dates
 Your email so we can reply
 Your guides
+Your message to {0}
 Your next adventure
 Your place is reserved
 Your place is reserved – here are the bank details again.

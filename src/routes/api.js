@@ -56,9 +56,12 @@ router.post('/chat/message', limit(30, 600e3), async (req, res) => {
       .run(String(req.body.email).slice(0, 160), String(req.body.name || '').slice(0, 120) || null, conv.id);
   }
   addMessage(conv.id, 'user', content);
+  const lang = i18n.CODES.includes(req.body.lang) ? req.body.lang : (conv.lang || 'en');
   require('../automation').syncConversation(conv.id);
+  // Waiting for the team: Amnay steps in if nobody answers in time (Settings → Automatic replies).
+  if (conv.mode === 'human') db.prepare('UPDATE conversations SET waiting_since = COALESCE(waiting_since, CURRENT_TIMESTAMP) WHERE id = ?').run(conv.id);
 
-  const wantsHuman = /\b(human|real person|agent|operator|speak to (someone|a person))\b/i.test(content);
+  const wantsHuman = /\b(human|real person|agent|operator|speak to (someone|a person)|vraie personne|un humain|parler à quelqu|echte persoon|een mens|echten menschen|einem menschen|persona real|un humano|hablar con alguien)\b/i.test(content);
   if (conv.mode === 'ai' && !wantsHuman && ai.aiAvailable()) {
     // First mention of a group size or dates: update the profile first so Amnay can quote the exact price.
     const L = ai.leadOf(conv);
@@ -69,19 +72,19 @@ router.post('/chat/message', limit(30, 600e3), async (req, res) => {
       const { text, handoff } = await ai.chatReply(conv.id, { page: String(req.body.page || '').slice(0, 200), lang: i18n.CODES.includes(req.body.lang) ? req.body.lang : (conv.lang || 'en') });
       addMessage(conv.id, 'assistant', text);
       if (handoff) {
-        db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
+        db.prepare("UPDATE conversations SET mode = 'human', waiting_since = CURRENT_TIMESTAMP WHERE id = ?").run(conv.id);
         mailer.notifyAdmin('A chat guest needs a human reply', `<p>Conversation #${conv.id} was handed over by the AI assistant. Open Admin → Inbox.</p>`).catch(() => {});
       } else {
         db.prepare('UPDATE conversations SET unread = 0 WHERE id = ? AND unread > 0 AND mode = ?').run(conv.id, 'ai');
       }
     } catch (e) {
       console.error('chat AI error:', e.message);
-      addMessage(conv.id, 'assistant', 'Thanks for your message! Our team has been notified and will reply here shortly. You can also reach us on WhatsApp.');
-      db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
+      addMessage(conv.id, 'assistant', i18n.t(lang, 'Thanks for your message! Our team has been notified and will reply here shortly. You can also reach us on WhatsApp.'));
+      db.prepare("UPDATE conversations SET mode = 'human', waiting_since = CURRENT_TIMESTAMP WHERE id = ?").run(conv.id);
     }
   } else if (conv.mode === 'ai') {
-    db.prepare("UPDATE conversations SET mode = 'human' WHERE id = ?").run(conv.id);
-    addMessage(conv.id, 'assistant', 'Of course — a member of our team will reply here as soon as possible (usually within a few hours). Leave your email so we can also answer you there.');
+    db.prepare("UPDATE conversations SET mode = 'human', waiting_since = CURRENT_TIMESTAMP WHERE id = ?").run(conv.id);
+    addMessage(conv.id, 'assistant', i18n.t(lang, 'Of course — a member of our team will reply here as soon as possible (usually within a few hours). Leave your email so we can also answer you there.'));
     mailer.notifyAdmin('A chat guest is waiting for a reply', `<p>Conversation #${conv.id}: “${mailer.esc(content)}”</p>`).catch(() => {});
   }
   // Keep the sales profile up to date in the background (does not slow the reply).
